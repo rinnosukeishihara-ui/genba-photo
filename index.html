@@ -1,1 +1,1847 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ゲンバフォト - 工事写真管理＆電子小黒板</title>
+    <!-- iPhone 完全アプリ化（PWA・全画面表示・専用アイコン設定） -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ゲンバフォト">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0F172A">
+    <link id="apple-touch-icon" rel="apple-touch-icon">
+    <link id="app-manifest" rel="manifest">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        safety: {
+                            yellow: '#F59E0B',
+                            amber: '#D97706',
+                            navy: '#0F172A',
+                            slate: '#1E293B',
+                            chalkboard: '#14532D',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムスクロールバーと印刷用スタイル */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+        }
 
+        .safe-top-header {
+            padding-top: env(safe-area-inset-top);
+        }
+
+        .safe-bottom-bar {
+            padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));
+        }
+        
+        /* 電子小黒板のプレビュー装飾 */
+        .chalkboard-box {
+            background-color: #14532d;
+            border: 3px solid #b45309;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 印刷（PDF出力）時のレイアウト最適化 */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-page-break {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            #app-container {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased select-none">
+
+    <!-- ヘッダー（印刷時は非表示） -->
+    <header class="bg-safety-navy text-white sticky top-0 z-30 shadow-md safe-top-header no-print">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="bg-safety-yellow text-safety-navy p-1.5 rounded-lg">
+                    <i data-lucide="hard-hat" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight leading-none">ゲンバフォト</h1>
+                    <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                        <span>電子小黒板・測量＆工事写真台帳</span>
+                        <span id="sync-status-badge" class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">● 端末保存モード</span>
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="openProjectModal()" class="bg-slate-800 hover:bg-slate-700 text-xs font-medium px-3 py-2 rounded-lg border border-slate-700 flex items-center space-x-1 transition">
+                    <i data-lucide="folder-git-2" class="w-4 h-4 text-safety-yellow"></i>
+                    <span id="header-project-name" class="max-w-[115px] truncate">〇〇新築工事</span>
+                </button>
+                <button onclick="preparePrintReport()" class="bg-safety-yellow hover:bg-safety-amber text-safety-navy text-xs font-bold px-3 py-2 rounded-lg flex items-center space-x-1 shadow transition">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>台帳出力</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- フィルターバー -->
+        <div class="bg-slate-800 px-4 py-2 border-t border-slate-700 overflow-x-auto">
+            <div class="max-w-4xl mx-auto flex items-center space-x-2 text-xs whitespace-nowrap" id="category-filters">
+                <button onclick="setFilter('ALL')" class="filter-btn active px-3 py-1.5 rounded-full font-bold bg-safety-yellow text-safety-navy transition" data-cat="ALL">すべて (<span id="count-all">0</span>)</button>
+                <button onclick="setFilter('施工前')" class="filter-btn px-3 py-1.5 rounded-full font-medium bg-slate-700 text-slate-200 hover:bg-slate-600 transition" data-cat="施工前">施工前</button>
+                <button onclick="setFilter('施工中')" class="filter-btn px-3 py-1.5 rounded-full font-medium bg-slate-700 text-slate-200 hover:bg-slate-600 transition" data-cat="施工中">施工中</button>
+                <button onclick="setFilter('完了')" class="filter-btn px-3 py-1.5 rounded-full font-medium bg-slate-700 text-slate-200 hover:bg-slate-600 transition" data-cat="完了">完了</button>
+                <button onclick="setFilter('安全・資材')" class="filter-btn px-3 py-1.5 rounded-full font-medium bg-slate-700 text-slate-200 hover:bg-slate-600 transition" data-cat="安全・資材">安全・資材</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 印刷用ヘッダー（画面表示時は非表示） -->
+    <div class="hidden print-only border-b-2 border-black pb-4 mb-6">
+        <div class="flex justify-between items-end">
+            <div>
+                <p class="text-xs text-gray-600">工事・測量写真台帳</p>
+                <h1 id="print-project-name" class="text-2xl font-bold mt-1">工事・業務名称：未設定</h1>
+                <p id="print-contractor-name" class="text-sm mt-1">施工・測量業者：未設定</p>
+            </div>
+            <div class="text-right text-xs text-gray-600">
+                <p id="print-date">出力日: 2026/12/16</p>
+                <p id="print-photo-count">写真枚数: 0枚</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- メインコンテンツエリア -->
+    <main id="app-container" class="max-w-4xl mx-auto p-4">
+        
+        <!-- 空の状態のガイド -->
+        <div id="empty-state" class="hidden bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200 mt-6 no-print">
+            <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="camera" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-lg font-bold text-slate-800">この現場の写真がまだありません</h2>
+            <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+                下の「カメラで撮影」からカメラを起動し、<br class="hidden sm:inline">電子小黒板付きの現場写真を記録しましょう。右上の現場名から保存先も切り替えられます。
+            </p>
+            <button onclick="triggerCamera()" class="mt-6 bg-safety-navy text-white font-bold px-6 py-3 rounded-xl shadow-md hover:bg-slate-800 inline-flex items-center space-x-2 transition">
+                <i data-lucide="camera" class="w-5 h-5 text-safety-yellow"></i>
+                <span>最初の写真を撮影する</span>
+            </button>
+        </div>
+
+        <!-- 写真リスト（グリッド / 台帳レイアウト） -->
+        <div id="photo-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- JSで動的にカードが挿入されます -->
+        </div>
+
+    </main>
+
+    <!-- 下部固定アクションバー（スマホ片手操作向け） -->
+    <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 pt-3 px-3 safe-bottom-bar z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] no-print">
+        <div class="max-w-4xl mx-auto flex items-center justify-center gap-3">
+            <!-- 隠しファイルインプット -->
+            <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)">
+            <input type="file" id="gallery-input" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+
+            <button onclick="triggerGallery()" class="flex-1 max-w-[140px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-4 rounded-xl flex items-center justify-center space-x-1.5 border border-slate-300 transition active:scale-95">
+                <i data-lucide="image" class="w-5 h-5 text-slate-600"></i>
+                <span class="text-sm">アルバム</span>
+            </button>
+
+            <button onclick="triggerCamera()" class="flex-[2] max-w-[260px] bg-safety-yellow hover:bg-safety-amber text-safety-navy font-bold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center space-x-2 transition active:scale-95">
+                <i data-lucide="camera" class="w-6 h-6"></i>
+                <span class="text-base">カメラで撮影</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル0: ライブ電子小黒板カメラ（映像の上に黒板を配置） -->
+    <!-- ========================================== -->
+    <div id="live-camera-modal" class="fixed inset-0 bg-black z-50 hidden flex flex-col justify-between select-none no-print">
+        <div class="bg-gradient-to-b from-black/85 to-transparent px-4 pt-3 pb-6 flex items-center justify-between z-20 safe-top-header">
+            <button onclick="closeLiveCamera()" class="text-white bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-bold flex items-center space-x-1 backdrop-blur-sm">
+                <i data-lucide="x" class="w-4 h-4"></i>
+                <span>閉じる</span>
+            </button>
+            <div class="flex items-center space-x-2">
+                <button onclick="toggleLiveChalkboardVisibility()" id="live-board-toggle-btn" class="bg-emerald-600/90 text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center space-x-1 shadow">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>黒板 ON</span>
+                </button>
+                <button onclick="openLiveQuickEdit()" class="bg-safety-yellow text-safety-navy px-3 py-2 rounded-xl text-xs font-bold flex items-center space-x-1 shadow">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span>黒板文字変更</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="live-viewport" class="relative flex-1 w-full overflow-hidden flex items-center justify-center bg-black">
+            <video id="live-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+            <!-- 映像の上に浮かぶドラッグ可能な電子小黒板（日付なし） -->
+            <div id="floating-chalkboard" class="absolute touch-none cursor-move shadow-2xl rounded-sm overflow-hidden" style="left: 16px; bottom: 16px; width: 225px;">
+                <div class="bg-[#14532d]/95 border-[3px] border-[#b45309] p-1.5 text-white text-[10px] leading-tight">
+                    <div class="border border-white/85">
+                        <div class="px-1.5 py-1 border-b border-white/80 font-bold truncate" id="fb-project">工事名: 〇〇新築工事</div>
+                        <div class="px-1.5 py-1 border-b border-white/80 font-bold truncate" id="fb-work">業務名: （未入力）</div>
+                        <div class="px-1.5 py-1 border-b border-white/80 font-bold truncate" id="fb-point">区分: 遠景</div>
+                        <div class="px-1.5 py-1 border-b border-white/80 truncate" id="fb-note">観測状況</div>
+                        <div class="px-1.5 py-0.5 text-[9px] truncate" id="fb-contractor">株式会社ゲンバ建設</div>
+                    </div>
+                </div>
+                <div class="bg-black/75 text-[9px] text-amber-300 text-center py-0.5 font-bold tracking-wider">
+                    ✥ 指でドラッグして位置移動
+                </div>
+            </div>
+        </div>
+
+        <!-- クイック黒板文字編集パネル -->
+        <div id="live-quick-edit-panel" class="hidden absolute inset-x-0 bottom-0 bg-slate-900/95 backdrop-blur-md text-white p-4 rounded-t-2xl border-t border-slate-700 z-30 safe-bottom-bar max-h-[82dvh] overflow-y-auto">
+            <div class="max-w-lg mx-auto space-y-3">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-sm font-bold text-safety-yellow flex items-center space-x-1.5">
+                        <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
+                        <span>撮影前の黒板内容入力・選択</span>
+                    </h4>
+                    <button onclick="closeLiveQuickEdit()" class="bg-safety-yellow text-safety-navy text-xs font-bold px-3 py-1.5 rounded-lg">完了</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                        <label class="block text-slate-400 mb-1">測点・点番号</label>
+                        <input type="text" id="live-survey-point" placeholder="例：No.1 / T.1 / B.M.1" oninput="syncLiveBoardFromInputs()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">遠景 / 近景</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="live-btn-enkei" onclick="setLiveViewType('遠景')" class="py-2 rounded-lg font-bold bg-safety-yellow text-safety-navy border border-safety-yellow transition">遠景</button>
+                            <button type="button" id="live-btn-kinkei" onclick="setLiveViewType('近景')" class="py-2 rounded-lg font-bold bg-slate-800 text-slate-300 border border-slate-600 transition">近景</button>
+                        </div>
+                        <input type="hidden" id="live-view-type" value="遠景">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-slate-400 mb-1">業務名</label>
+                        <input type="text" id="live-work-type" placeholder="例：基準点測量・水準測量" oninput="syncLiveBoardFromInputs()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-white">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-slate-400 mb-1">作業状況・黒板メモ</label>
+                        <input type="text" id="live-board-note" placeholder="例：観測状況・標尺設置状況" oninput="syncLiveBoardFromInputs()" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-2 text-white">
+                    </div>
+                </div>
+
+                <!-- スマホから直接新しい選択肢を追加 -->
+                <div class="bg-slate-800/90 border border-amber-500/40 rounded-xl p-2 flex flex-wrap items-center gap-1.5 text-xs">
+                    <select id="live-new-preset-type" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-amber-300 font-bold">
+                        <option value="workType">業務名</option>
+                        <option value="surveyPoint">測点</option>
+                        <option value="viewType">遠景/近景</option>
+                        <option value="boardNote">作業状況</option>
+                    </select>
+                    <input type="text" id="live-new-preset-text" placeholder="新しい選択肢を入力" class="flex-1 min-w-[120px] bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white">
+                    <button type="button" onclick="addBoardPresetFromLive()" class="bg-safety-yellow text-safety-navy font-bold px-3 py-1.5 rounded-lg">＋追加</button>
+                </div>
+
+                <!-- ワンタップ選択エリア -->
+                <div class="pt-1 border-t border-slate-700/80 space-y-2 text-[11px]">
+                    <div>
+                        <span class="text-slate-400 block mb-1">▼ 業務名</span>
+                        <div id="live-presets-workType" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block mb-1">▼ 測点・点番号</span>
+                        <div id="live-presets-surveyPoint" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block mb-1">▼ 遠景・近景・区分</span>
+                        <div id="live-presets-viewType" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block mb-1">▼ 作業状況・メモ</span>
+                        <div id="live-presets-boardNote" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- シャッター＆位置調整バー -->
+        <div class="bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-4 pb-5 px-4 z-20 safe-bottom-bar">
+            <div class="flex items-center justify-center space-x-2 mb-4 text-[11px]">
+                <button onclick="snapFloatingBoard('top-left')" class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-lg font-medium">左上</button>
+                <button onclick="snapFloatingBoard('top-right')" class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-lg font-medium">右上</button>
+                <button onclick="snapFloatingBoard('bottom-left')" class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-lg font-medium">左下</button>
+                <button onclick="snapFloatingBoard('bottom-right')" class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-lg font-medium">右下</button>
+                <button onclick="cycleFloatingBoardSize()" class="bg-amber-500/30 border border-amber-400/50 text-amber-200 px-2.5 py-1 rounded-lg font-bold">サイズ切替</button>
+            </div>
+
+            <div class="max-w-md mx-auto flex items-center justify-between px-4">
+                <button onclick="fallbackToSystemCamera()" class="text-white/80 hover:text-white text-xs flex flex-col items-center space-y-1">
+                    <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    </div>
+                    <span>標準カメラ</span>
+                </button>
+
+                <button onclick="captureLivePhoto()" class="w-18 h-18 rounded-full border-4 border-white p-1 flex items-center justify-center active:scale-90 transition shadow-lg">
+                    <div class="w-14 h-14 rounded-full bg-safety-yellow"></div>
+                </button>
+
+                <button onclick="switchCameraFacing()" class="text-white/80 hover:text-white text-xs flex flex-col items-center space-y-1">
+                    <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </div>
+                    <span>カメラ切替</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル1: 写真編集・電子小黒板設定モーダル -->
+    <!-- ========================================== -->
+    <div id="editor-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-start sm:items-center justify-center p-2 sm:p-4 pt-4 pb-20 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[82dvh] sm:max-h-[90vh]">
+            <div class="bg-safety-navy text-white px-4 py-3 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="clipboard-edit" class="w-5 h-5 text-safety-yellow"></i>
+                    <h3 class="font-bold text-base">電子小黒板・現場情報の入力</h3>
+                </div>
+                <button onclick="closeEditorModal()" class="text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4">
+                <div class="bg-slate-900 rounded-xl overflow-hidden relative flex items-center justify-center min-h-[220px] border border-slate-700">
+                    <canvas id="preview-canvas" class="max-w-full max-h-[40vh] object-contain touch-none cursor-move"></canvas>
+                </div>
+                <p class="text-[11px] text-center text-slate-500 -mt-2">💡 上の写真内の黒板を直接指でドラッグしても位置を動かせます</p>
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" id="input-use-chalkboard" checked onchange="renderPreviewCanvas()" class="w-5 h-5 rounded text-safety-navy focus:ring-safety-yellow">
+                        <span class="text-sm font-bold text-slate-800">写真に電子小黒板を焼き込む</span>
+                    </label>
+                    <div class="flex items-center space-x-1 text-xs">
+                        <span class="text-slate-500">位置:</span>
+                        <select id="input-board-pos" onchange="customBoardRatio=null; renderPreviewCanvas()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-medium text-slate-700">
+                            <option value="bottom-left">左下</option>
+                            <option value="bottom-right">右下</option>
+                            <option value="top-left">左上</option>
+                            <option value="top-right">右上</option>
+                            <option value="custom">カメラ上のドラッグ位置</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">台帳フィルター区分</label>
+                        <select id="input-category" onchange="renderPreviewCanvas()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:border-safety-navy">
+                            <option value="施工前">施工前</option>
+                            <option value="施工中" selected>施工中</option>
+                            <option value="完了">完了</option>
+                            <option value="安全・資材">安全・資材</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">測点・点番号（黒板に表示）</label>
+                        <input type="text" id="input-survey-point" placeholder="例：No.1 / T.1 / B.M.1" oninput="renderPreviewCanvas()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-safety-navy">
+                        <div id="editor-presets-surveyPoint" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">遠景 / 近景（黒板に表示）</label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="setEditorViewType('遠景')" id="editor-btn-enkei" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-safety-navy text-white border border-safety-navy transition">遠景</button>
+                            <button type="button" onclick="setEditorViewType('近景')" id="editor-btn-kinkei" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-300 transition">近景</button>
+                        </div>
+                        <input type="text" id="input-location" value="遠景" placeholder="遠景 / 近景 または自由入力" oninput="syncEditorViewButtons(); renderPreviewCanvas()" class="mt-1.5 w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-safety-navy">
+                        <div id="editor-presets-viewType" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">業務名（黒板に表示）</label>
+                        <input type="text" id="input-work-type" placeholder="例：基準点測量・水準測量" oninput="renderPreviewCanvas()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-safety-navy">
+                        <div id="editor-presets-workType" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">作業状況・黒板メモ（黒板内に表示）</label>
+                        <input type="text" id="input-board-note" placeholder="例：観測状況・標尺設置状況" oninput="renderPreviewCanvas()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-safety-navy">
+                        <div id="editor-presets-boardNote" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+                    </div>
+
+                    <!-- よく使う黒板候補の追加バー -->
+                    <div class="sm:col-span-2 bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="font-bold text-amber-900 flex items-center gap-1">
+                            <i data-lucide="bookmark-plus" class="w-4 h-4 text-amber-600"></i>
+                            <span>選択肢を追加:</span>
+                        </span>
+                        <select id="new-preset-type" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-slate-700 font-medium">
+                            <option value="workType">業務名</option>
+                            <option value="surveyPoint">測点・点番号</option>
+                            <option value="viewType">遠景・近景区分</option>
+                            <option value="boardNote">作業状況・メモ</option>
+                        </select>
+                        <input type="text" id="new-preset-text" placeholder="追加したい文字を入力" class="flex-1 min-w-[140px] bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-slate-800 focus:outline-none">
+                        <button type="button" onclick="addBoardPreset()" class="bg-safety-yellow hover:bg-safety-amber text-safety-navy font-bold px-3 py-1 rounded-lg shadow-sm transition">
+                            ＋登録
+                        </button>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">撮影者名（台帳に記録・黒板には非表示）</label>
+                        <input type="text" id="input-photographer" placeholder="例：山田 太郎" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-safety-navy">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">台帳用詳細備考（台帳のコメント欄に表示）</label>
+                        <textarea id="input-memo" rows="2" placeholder="特記事項や観測メモなどを記入" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-safety-navy"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex items-center justify-end space-x-3 shrink-0 safe-bottom-bar">
+                <button onclick="closeEditorModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200 transition">
+                    キャンセル
+                </button>
+                <button onclick="savePhotoRecord()" class="bg-safety-navy hover:bg-slate-800 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md flex items-center space-x-1.5 transition">
+                    <i data-lucide="check" class="w-4 h-4 text-safety-yellow"></i>
+                    <span>台帳に保存する</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル2: 現場（保存先）の切り替え・新規作成・設定モーダル -->
+    <!-- ========================================== -->
+    <div id="project-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]">
+            <div class="bg-safety-navy text-white px-4 py-3 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="folder-git-2" class="w-5 h-5 text-safety-yellow"></i>
+                    <h3 class="font-bold text-base">現場（保存先）の切替・作成</h3>
+                </div>
+                <button onclick="closeProjectModal()" class="text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-bold text-slate-700">▼ 保存先の現場を選択（タップで切替）</label>
+                        <button type="button" onclick="prepareNewProjectForm()" class="text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg transition">
+                            ＋ 新しい現場を追加
+                        </button>
+                    </div>
+                    <div id="project-list-container" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-3 space-y-3">
+                    <p id="project-form-title" class="text-xs font-bold text-safety-navy">選択中の現場情報を編集（黒板の工事名に反映）</p>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">現場名（工事名称）</label>
+                        <input type="text" id="proj-name-input" placeholder="例：令和8年度 〇〇道路測量業務" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-safety-navy">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">施工・測量業者名</label>
+                        <input type="text" id="proj-contractor-input" placeholder="例：株式会社ゲンバ測量" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-safety-navy">
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex justify-between items-center shrink-0">
+                <button id="delete-project-btn" type="button" onclick="deleteCurrentProject()" class="text-xs font-bold text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl transition">
+                    この現場を削除
+                </button>
+                <div class="flex space-x-2">
+                    <button onclick="closeProjectModal()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200 transition">閉じる</button>
+                    <button onclick="saveProjectSettings()" class="bg-safety-yellow hover:bg-safety-amber text-safety-navy px-5 py-2 rounded-xl text-sm font-bold shadow transition">保存して切替</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル3: 削除確認ダイアログ -->
+    <!-- ========================================== -->
+    <div id="delete-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl text-center">
+            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-bold text-base text-slate-900">この写真を削除しますか？</h3>
+            <p class="text-xs text-slate-500 mt-1">削除した写真データは元に戻せません。</p>
+            <div class="mt-5 flex items-center justify-center space-x-3">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">キャンセル</button>
+                <button onclick="confirmDeletePhoto()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-red-600 text-white hover:bg-red-700 shadow transition">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル4: 写真拡大プレビュー（ライトボックス） -->
+    <!-- ========================================== -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-black/95 z-50 hidden flex flex-col justify-between p-4 no-print" onclick="closeLightbox()">
+        <div class="flex justify-end safe-top-header">
+            <button onclick="closeLightbox()" class="text-white bg-white/10 hover:bg-white/20 p-2 rounded-full">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <div class="flex-1 flex items-center justify-center overflow-hidden my-2">
+            <img id="lightbox-img" src="" alt="拡大写真" class="max-w-full max-h-full object-contain rounded-lg" onclick="event.stopPropagation()">
+        </div>
+        <div class="text-center text-white text-xs pb-4 safe-bottom-bar" onclick="event.stopPropagation()">
+            <p id="lightbox-caption" class="font-bold text-sm"></p>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-center space-x-2 no-print">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-safety-yellow"></i>
+        <span id="toast-message">保存しました</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 状態管理 & IndexedDB 初期化
+        // ==========================================
+        const DB_NAME = 'GenbaPhotoDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'photos';
+
+        let db = null;
+        let allPhotosList = [];
+        let photosList = [];
+        let currentFilter = 'ALL';
+        let currentRawImage = null;
+        let editingPhotoId = null;
+        let deleteTargetId = null;
+        let customBoardRatio = null;
+
+        // 現場（保存先）管理
+        let projectsList = [];
+        let activeProjectId = 'default_project';
+        let isCreatingNewProject = false;
+
+        // ライブカメラ状態
+        let liveStream = null;
+        let currentFacingMode = 'environment';
+        let liveShowChalkboard = true;
+        let floatingBoardScaleIndex = 1;
+        const floatingBoardWidths = [180, 225, 270];
+
+        let projectInfo = {
+            id: 'default_project',
+            name: '〇〇新築工事',
+            contractor: '株式会社ゲンバ建設'
+        };
+
+        // 測量・現場向け黒板選択肢プリセット（スマホから追加・削除可能）
+        const DEFAULT_BOARD_PRESETS = {
+            workType: ['基準点測量', '水準測量', '地形測量', '境界確定測量', '路線測量', '現況測量', 'GNSS測量'],
+            surveyPoint: ['No.1', 'No.2', 'T.1', 'B.M.1', 'KBM-1', '単点1', '境界点1'],
+            viewType: ['遠景', '近景', '全景', '拡大'],
+            boardNote: ['選点・設置状況', '観測状況', '標尺設置状況', 'プリズム設置', '埋標・杭打設', 'TS点検状況', '作業完了']
+        };
+        let boardPresets = JSON.parse(JSON.stringify(DEFAULT_BOARD_PRESETS));
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            setupAppleWebAppIcon();
+            loadProjectSettings();
+            loadBoardPresets();
+            renderAllPresetChips();
+            lucide.createIcons();
+            initPreviewCanvasDrag();
+            await initDB();
+            await loadPhotosFromDB();
+        });
+
+        function setupAppleWebAppIcon() {
+            try {
+                const iconCanvas = document.createElement('canvas');
+                iconCanvas.width = 180;
+                iconCanvas.height = 180;
+                const ctx = iconCanvas.getContext('2d');
+                ctx.fillStyle = '#0F172A';
+                ctx.fillRect(0, 0, 180, 180);
+                ctx.fillStyle = '#F59E0B';
+                ctx.beginPath();
+                ctx.roundRect(24, 24, 132, 132, 28);
+                ctx.fill();
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 48px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('現場', 90, 92);
+                const iconUrl = iconCanvas.toDataURL('image/png');
+                const appleIcon = document.getElementById('apple-touch-icon');
+                if (appleIcon) appleIcon.href = iconUrl;
+            } catch (e) {}
+        }
+
+        function initDB() {
+            return new Promise((resolve) => {
+                try {
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    request.onupgradeneeded = (e) => {
+                        const database = e.target.result;
+                        if (!database.objectStoreNames.contains(STORE_NAME)) {
+                            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        }
+                    };
+                    request.onsuccess = (e) => {
+                        db = e.target.result;
+                        resolve();
+                    };
+                    request.onerror = () => resolve();
+                } catch (e) {
+                    resolve();
+                }
+            });
+        }
+
+        function saveRecordToDB(record) {
+            return new Promise((resolve) => {
+                if (!db) {
+                    resolve();
+                    return;
+                }
+                try {
+                    const tx = db.transaction([STORE_NAME], 'readwrite');
+                    tx.objectStore(STORE_NAME).put(record);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                } catch (e) {
+                    resolve();
+                }
+            });
+        }
+
+        function loadPhotosFromDB() {
+            return new Promise((resolve) => {
+                if (!db) {
+                    applyActiveProjectPhotos();
+                    resolve();
+                    return;
+                }
+                try {
+                    const tx = db.transaction([STORE_NAME], 'readonly');
+                    const req = tx.objectStore(STORE_NAME).getAll();
+                    req.onsuccess = () => {
+                        allPhotosList = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+                        applyActiveProjectPhotos();
+                        resolve();
+                    };
+                    req.onerror = () => {
+                        applyActiveProjectPhotos();
+                        resolve();
+                    };
+                } catch (e) {
+                    applyActiveProjectPhotos();
+                    resolve();
+                }
+            });
+        }
+
+        function applyActiveProjectPhotos() {
+            photosList = allPhotosList.filter(p => (p.projectId || 'default_project') === activeProjectId);
+            renderPhotoList();
+        }
+
+        function deleteRecordFromDB(id) {
+            return new Promise((resolve) => {
+                if (!db) {
+                    resolve();
+                    return;
+                }
+                try {
+                    const tx = db.transaction([STORE_NAME], 'readwrite');
+                    tx.objectStore(STORE_NAME).delete(id);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                } catch (e) {
+                    resolve();
+                }
+            });
+        }
+
+        // ==========================================
+        // 現場（保存先）一覧・切り替え・新規作成・保存
+        // ==========================================
+        function loadProjectSettings() {
+            try {
+                const savedList = localStorage.getItem('genba_projects_list_v1');
+                const savedActiveId = localStorage.getItem('genba_active_project_id_v1');
+                const legacySaved = localStorage.getItem('genba_project_info');
+
+                if (savedList) {
+                    projectsList = JSON.parse(savedList);
+                } else if (legacySaved) {
+                    const parsed = JSON.parse(legacySaved);
+                    projectsList = [{
+                        id: 'default_project',
+                        name: parsed.name || '〇〇新築工事',
+                        contractor: parsed.contractor || '株式会社ゲンバ建設'
+                    }];
+                }
+
+                if (!Array.isArray(projectsList) || projectsList.length === 0) {
+                    projectsList = [{
+                        id: 'default_project',
+                        name: '〇〇新築工事',
+                        contractor: '株式会社ゲンバ建設'
+                    }];
+                }
+
+                activeProjectId = savedActiveId && projectsList.some(p => p.id === savedActiveId)
+                    ? savedActiveId
+                    : projectsList[0].id;
+
+                projectInfo = projectsList.find(p => p.id === activeProjectId) || projectsList[0];
+            } catch (e) {
+                console.warn('現場設定読み込みエラー:', e);
+            }
+            updateProjectDisplay();
+        }
+
+        function persistProjectsList() {
+            try {
+                localStorage.setItem('genba_projects_list_v1', JSON.stringify(projectsList));
+                localStorage.setItem('genba_active_project_id_v1', activeProjectId);
+                localStorage.setItem('genba_project_info', JSON.stringify(projectInfo));
+            } catch (e) {
+                console.warn('現場一覧保存エラー:', e);
+            }
+        }
+
+        function updateProjectDisplay() {
+            const headerNameEl = document.getElementById('header-project-name');
+            const printNameEl = document.getElementById('print-project-name');
+            const printContractorEl = document.getElementById('print-contractor-name');
+
+            if (headerNameEl) headerNameEl.textContent = projectInfo.name || '現場未設定';
+            if (printNameEl) printNameEl.textContent = `工事・業務名称：${projectInfo.name || '未設定'}`;
+            if (printContractorEl) printContractorEl.textContent = `施工・測量業者：${projectInfo.contractor || '未設定'}`;
+        }
+
+        function renderProjectListModal() {
+            const container = document.getElementById('project-list-container');
+            if (!container) return;
+
+            container.innerHTML = projectsList.map(proj => {
+                const isSelected = !isCreatingNewProject && proj.id === activeProjectId;
+                const count = allPhotosList.filter(p => (p.projectId || 'default_project') === proj.id).length;
+                return `
+                    <div onclick="selectProject('${escapeHtml(proj.id)}')" class="p-2.5 rounded-xl border cursor-pointer flex items-center justify-between transition ${isSelected ? 'bg-amber-50 border-safety-yellow shadow-sm' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                        <div class="min-w-0 pr-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full shrink-0 ${isSelected ? 'bg-safety-yellow' : 'bg-slate-300'}"></span>
+                                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(proj.name)}</p>
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate pl-3.5">${escapeHtml(proj.contractor || '')}</p>
+                        </div>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isSelected ? 'bg-safety-navy text-white' : 'bg-slate-200 text-slate-700'}">
+                            ${count}枚
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectProject(id) {
+            const found = projectsList.find(p => p.id === id);
+            if (!found) return;
+            isCreatingNewProject = false;
+            activeProjectId = found.id;
+            projectInfo = found;
+            persistProjectsList();
+            updateProjectDisplay();
+            applyActiveProjectPhotos();
+
+            document.getElementById('project-form-title').textContent = '選択中の現場情報を編集（黒板の工事名に反映）';
+            document.getElementById('proj-name-input').value = projectInfo.name || '';
+            document.getElementById('proj-contractor-input').value = projectInfo.contractor || '';
+            document.getElementById('delete-project-btn').classList.toggle('hidden', projectsList.length <= 1);
+            renderProjectListModal();
+            showToast(`「${projectInfo.name}」に切り替えました`);
+        }
+
+        function prepareNewProjectForm() {
+            isCreatingNewProject = true;
+            document.getElementById('project-form-title').textContent = '＋ 新しい現場（保存先）を作成';
+            document.getElementById('proj-name-input').value = '';
+            document.getElementById('proj-contractor-input').value = projectInfo.contractor || '';
+            document.getElementById('delete-project-btn').classList.add('hidden');
+            renderProjectListModal();
+            document.getElementById('proj-name-input').focus();
+        }
+
+        function openProjectModal() {
+            isCreatingNewProject = false;
+            document.getElementById('project-form-title').textContent = '選択中の現場情報を編集（黒板の工事名に反映）';
+            document.getElementById('proj-name-input').value = projectInfo.name || '';
+            document.getElementById('proj-contractor-input').value = projectInfo.contractor || '';
+            document.getElementById('delete-project-btn').classList.toggle('hidden', projectsList.length <= 1);
+            renderProjectListModal();
+            document.getElementById('project-modal').classList.remove('hidden');
+        }
+
+        function closeProjectModal() {
+            isCreatingNewProject = false;
+            document.getElementById('project-modal').classList.add('hidden');
+        }
+
+        async function saveProjectSettings() {
+            const nameVal = document.getElementById('proj-name-input').value.trim();
+            const contractorVal = document.getElementById('proj-contractor-input').value.trim();
+
+            if (!nameVal) {
+                showToast('現場名（工事名称）を入力してください');
+                return;
+            }
+
+            const wasCreating = isCreatingNewProject;
+            if (isCreatingNewProject) {
+                const newProj = {
+                    id: 'proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                    name: nameVal,
+                    contractor: contractorVal || '株式会社ゲンバ建設'
+                };
+                projectsList.unshift(newProj);
+                activeProjectId = newProj.id;
+                projectInfo = newProj;
+            } else {
+                const idx = projectsList.findIndex(p => p.id === activeProjectId);
+                const updated = {
+                    id: activeProjectId,
+                    name: nameVal,
+                    contractor: contractorVal || '株式会社ゲンバ建設'
+                };
+                if (idx >= 0) {
+                    projectsList[idx] = updated;
+                } else {
+                    projectsList.unshift(updated);
+                }
+                projectInfo = updated;
+            }
+
+            persistProjectsList();
+            updateProjectDisplay();
+            applyActiveProjectPhotos();
+            closeProjectModal();
+            showToast(wasCreating ? `新しい現場「${projectInfo.name}」を作成しました` : `「${projectInfo.name}」を保存しました`);
+        }
+
+        async function deleteCurrentProject() {
+            if (projectsList.length <= 1) {
+                showToast('最後の1件は削除できません');
+                return;
+            }
+            const targetId = activeProjectId;
+            const targetName = projectInfo.name;
+
+            const targetPhotos = allPhotosList.filter(p => (p.projectId || 'default_project') === targetId);
+            for (const photo of targetPhotos) {
+                await deleteRecordFromDB(photo.id);
+            }
+
+            projectsList = projectsList.filter(p => p.id !== targetId);
+            activeProjectId = projectsList[0].id;
+            projectInfo = projectsList[0];
+
+            persistProjectsList();
+            updateProjectDisplay();
+            await loadPhotosFromDB();
+            closeProjectModal();
+            showToast(`現場「${targetName}」を削除しました`);
+        }
+
+        // ==========================================
+        // 黒板内容の選択肢（プリセット）管理
+        // ==========================================
+        function loadBoardPresets() {
+            try {
+                const saved = localStorage.getItem('genba_board_presets_v3');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    boardPresets = {
+                        workType: Array.isArray(parsed.workType) ? parsed.workType : DEFAULT_BOARD_PRESETS.workType,
+                        surveyPoint: Array.isArray(parsed.surveyPoint) ? parsed.surveyPoint : DEFAULT_BOARD_PRESETS.surveyPoint,
+                        viewType: Array.isArray(parsed.viewType) ? parsed.viewType : DEFAULT_BOARD_PRESETS.viewType,
+                        boardNote: Array.isArray(parsed.boardNote) ? parsed.boardNote : DEFAULT_BOARD_PRESETS.boardNote
+                    };
+                }
+            } catch (e) {
+                console.warn('プリセット読み込みエラー:', e);
+            }
+        }
+
+        function saveBoardPresets() {
+            try {
+                localStorage.setItem('genba_board_presets_v3', JSON.stringify(boardPresets));
+            } catch (e) {
+                console.warn('プリセット保存エラー:', e);
+            }
+        }
+
+        function registerPresetItem(type, rawVal) {
+            const val = (rawVal || '').trim();
+            if (!val) {
+                showToast('追加したい文字を入力してください');
+                return false;
+            }
+            if (!boardPresets[type]) boardPresets[type] = [];
+            if (!boardPresets[type].includes(val)) {
+                boardPresets[type].unshift(val);
+                saveBoardPresets();
+                renderAllPresetChips();
+                showToast(`「${val}」を選択肢に追加しました`);
+            } else {
+                showToast('すでに登録されています');
+            }
+            return true;
+        }
+
+        function addBoardPreset() {
+            const type = document.getElementById('new-preset-type').value;
+            const inputEl = document.getElementById('new-preset-text');
+            const val = inputEl.value.trim();
+            if (registerPresetItem(type, val)) {
+                applyPresetToEditor(type, val);
+                inputEl.value = '';
+            }
+        }
+
+        function addBoardPresetFromLive() {
+            const type = document.getElementById('live-new-preset-type').value;
+            const inputEl = document.getElementById('live-new-preset-text');
+            const val = inputEl.value.trim();
+            if (registerPresetItem(type, val)) {
+                applyPresetToLive(type, val);
+                inputEl.value = '';
+            }
+        }
+
+        function removeBoardPreset(type, index, event) {
+            event.stopPropagation();
+            const removed = boardPresets[type][index];
+            boardPresets[type].splice(index, 1);
+            saveBoardPresets();
+            renderAllPresetChips();
+            showToast(`「${removed}」を削除しました`);
+        }
+
+        function setLiveViewType(val) {
+            document.getElementById('live-view-type').value = val;
+            const btnEnkei = document.getElementById('live-btn-enkei');
+            const btnKinkei = document.getElementById('live-btn-kinkei');
+            if (btnEnkei && btnKinkei) {
+                if (val === '遠景') {
+                    btnEnkei.className = 'py-2 rounded-lg font-bold bg-safety-yellow text-safety-navy border border-safety-yellow transition';
+                    btnKinkei.className = 'py-2 rounded-lg font-bold bg-slate-800 text-slate-300 border border-slate-600 transition';
+                } else if (val === '近景') {
+                    btnKinkei.className = 'py-2 rounded-lg font-bold bg-safety-yellow text-safety-navy border border-safety-yellow transition';
+                    btnEnkei.className = 'py-2 rounded-lg font-bold bg-slate-800 text-slate-300 border border-slate-600 transition';
+                } else {
+                    btnEnkei.className = 'py-2 rounded-lg font-bold bg-slate-800 text-slate-300 border border-slate-600 transition';
+                    btnKinkei.className = 'py-2 rounded-lg font-bold bg-slate-800 text-slate-300 border border-slate-600 transition';
+                }
+            }
+            syncLiveBoardFromInputs();
+        }
+
+        function setEditorViewType(val) {
+            document.getElementById('input-location').value = val;
+            syncEditorViewButtons();
+            renderPreviewCanvas();
+        }
+
+        function syncEditorViewButtons() {
+            const val = document.getElementById('input-location').value.trim();
+            const btnEnkei = document.getElementById('editor-btn-enkei');
+            const btnKinkei = document.getElementById('editor-btn-kinkei');
+            if (!btnEnkei || !btnKinkei) return;
+            if (val === '遠景') {
+                btnEnkei.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-safety-navy text-white border border-safety-navy transition';
+                btnKinkei.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-300 transition';
+            } else if (val === '近景') {
+                btnKinkei.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-safety-navy text-white border border-safety-navy transition';
+                btnEnkei.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-300 transition';
+            } else {
+                btnEnkei.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-300 transition';
+                btnKinkei.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-300 transition';
+            }
+        }
+
+        function applyPresetToLive(type, val) {
+            if (type === 'workType') document.getElementById('live-work-type').value = val;
+            if (type === 'surveyPoint') document.getElementById('live-survey-point').value = val;
+            if (type === 'viewType') setLiveViewType(val);
+            if (type === 'boardNote') document.getElementById('live-board-note').value = val;
+            syncLiveBoardFromInputs();
+        }
+
+        function applyPresetToEditor(type, val) {
+            if (type === 'workType') document.getElementById('input-work-type').value = val;
+            if (type === 'surveyPoint') document.getElementById('input-survey-point').value = val;
+            if (type === 'viewType') setEditorViewType(val);
+            if (type === 'boardNote') document.getElementById('input-board-note').value = val;
+            renderPreviewCanvas();
+        }
+
+        function renderAllPresetChips() {
+            ['workType', 'surveyPoint', 'viewType', 'boardNote'].forEach((type) => {
+                const items = boardPresets[type] || [];
+
+                const liveContainer = document.getElementById(`live-presets-${type}`);
+                if (liveContainer) {
+                    liveContainer.innerHTML = items.map((item, idx) => `
+                        <span onclick="applyPresetToLive('${type}', '${escapeHtml(item)}')" class="inline-flex items-center bg-slate-800 hover:bg-safety-yellow hover:text-safety-navy text-slate-200 border border-slate-600 rounded-full pl-2.5 pr-1.5 py-1 text-[11px] font-medium cursor-pointer transition">
+                            <span>${escapeHtml(item)}</span>
+                            <button type="button" onclick="removeBoardPreset('${type}', ${idx}, event)" class="ml-1 text-slate-400 hover:text-red-400 rounded-full px-0.5 leading-none" title="削除">×</button>
+                        </span>
+                    `).join('');
+                }
+
+                const editorContainer = document.getElementById(`editor-presets-${type}`);
+                if (editorContainer) {
+                    editorContainer.innerHTML = items.map((item, idx) => `
+                        <span onclick="applyPresetToEditor('${type}', '${escapeHtml(item)}')" class="inline-flex items-center bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-300 rounded-full pl-2.5 pr-1.5 py-0.5 text-[11px] font-medium cursor-pointer transition">
+                            <span>${escapeHtml(item)}</span>
+                            <button type="button" onclick="removeBoardPreset('${type}', ${idx}, event)" class="ml-1 text-slate-400 hover:text-red-600 rounded-full p-0.5 leading-none" title="選択肢から削除">×</button>
+                        </span>
+                    `).join('');
+                }
+            });
+        }
+
+        // ==========================================
+        // カメラ・アルバム起動 & ライブ電子小黒板カメラ制御
+        // ==========================================
+        async function triggerCamera() {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    await openLiveCamera();
+                    return;
+                } catch (err) {
+                    console.warn('ライブカメラ起動不可のため標準カメラへ切替:', err);
+                }
+            }
+            fallbackToSystemCamera();
+        }
+
+        function fallbackToSystemCamera() {
+            closeLiveCamera();
+            const input = document.getElementById('camera-input');
+            input.value = '';
+            input.click();
+        }
+
+        function triggerGallery() {
+            const input = document.getElementById('gallery-input');
+            input.value = '';
+            input.click();
+        }
+
+        async function openLiveCamera() {
+            const modal = document.getElementById('live-camera-modal');
+            const video = document.getElementById('live-video');
+
+            if (liveStream) {
+                liveStream.getTracks().forEach(t => t.stop());
+            }
+
+            liveStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { ideal: currentFacingMode },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1440 }
+                },
+                audio: false
+            });
+
+            video.srcObject = liveStream;
+
+            const lastPhoto = photosList.length > 0 ? photosList[0] : null;
+            document.getElementById('live-work-type').value = lastPhoto ? (lastPhoto.workType || '') : '';
+            document.getElementById('live-survey-point').value = lastPhoto ? (lastPhoto.surveyPoint || '') : '';
+            setLiveViewType(lastPhoto && lastPhoto.location ? lastPhoto.location : '遠景');
+            document.getElementById('live-board-note').value = '';
+
+            liveShowChalkboard = true;
+            updateLiveBoardToggleUI();
+            syncLiveBoardFromInputs();
+            modal.classList.remove('hidden');
+            initFloatingBoardDrag();
+            lucide.createIcons();
+        }
+
+        function closeLiveCamera() {
+            const modal = document.getElementById('live-camera-modal');
+            const video = document.getElementById('live-video');
+            if (liveStream) {
+                liveStream.getTracks().forEach(t => t.stop());
+                liveStream = null;
+            }
+            if (video) video.srcObject = null;
+            document.getElementById('live-quick-edit-panel').classList.add('hidden');
+            modal.classList.add('hidden');
+        }
+
+        async function switchCameraFacing() {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            try {
+                await openLiveCamera();
+            } catch (e) {
+                showToast('カメラの切り替えに失敗しました');
+            }
+        }
+
+        function toggleLiveChalkboardVisibility() {
+            liveShowChalkboard = !liveShowChalkboard;
+            updateLiveBoardToggleUI();
+        }
+
+        function updateLiveBoardToggleUI() {
+            const boardEl = document.getElementById('floating-chalkboard');
+            const btn = document.getElementById('live-board-toggle-btn');
+            if (liveShowChalkboard) {
+                boardEl.classList.remove('hidden');
+                btn.className = 'bg-emerald-600/90 text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center space-x-1 shadow';
+                btn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i><span>黒板 ON</span>';
+            } else {
+                boardEl.classList.add('hidden');
+                btn.className = 'bg-slate-700/90 text-slate-300 px-3 py-2 rounded-xl text-xs font-bold flex items-center space-x-1 shadow';
+                btn.innerHTML = '<i data-lucide="eye-off" class="w-4 h-4"></i><span>黒板 OFF</span>';
+            }
+            lucide.createIcons();
+        }
+
+        function openLiveQuickEdit() {
+            document.getElementById('live-quick-edit-panel').classList.remove('hidden');
+        }
+
+        function closeLiveQuickEdit() {
+            document.getElementById('live-quick-edit-panel').classList.add('hidden');
+            syncLiveBoardFromInputs();
+        }
+
+        function syncLiveBoardFromInputs() {
+            const work = document.getElementById('live-work-type').value.trim() || '（業務名未入力）';
+            const point = document.getElementById('live-survey-point').value.trim();
+            const viewType = document.getElementById('live-view-type').value.trim() || '遠景';
+            const note = document.getElementById('live-board-note').value.trim() || '観測状況';
+
+            document.getElementById('fb-project').textContent = `工事名: ${projectInfo.name}`;
+            document.getElementById('fb-work').textContent = `業務名: ${work}`;
+            document.getElementById('fb-point').textContent = point ? `測点: ${point} ｜ ${viewType}` : `区分: ${viewType}`;
+            document.getElementById('fb-note').textContent = note;
+            document.getElementById('fb-contractor').textContent = `${projectInfo.contractor}`;
+        }
+
+        function snapFloatingBoard(corner) {
+            const viewport = document.getElementById('live-viewport');
+            const board = document.getElementById('floating-chalkboard');
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            const bw = board.offsetWidth;
+            const bh = board.offsetHeight;
+            const margin = 16;
+
+            board.style.bottom = 'auto';
+            board.style.right = 'auto';
+
+            if (corner === 'top-left') {
+                board.style.left = margin + 'px';
+                board.style.top = margin + 'px';
+            } else if (corner === 'top-right') {
+                board.style.left = Math.max(margin, vw - bw - margin) + 'px';
+                board.style.top = margin + 'px';
+            } else if (corner === 'bottom-left') {
+                board.style.left = margin + 'px';
+                board.style.top = Math.max(margin, vh - bh - margin) + 'px';
+            } else if (corner === 'bottom-right') {
+                board.style.left = Math.max(margin, vw - bw - margin) + 'px';
+                board.style.top = Math.max(margin, vh - bh - margin) + 'px';
+            }
+        }
+
+        function cycleFloatingBoardSize() {
+            floatingBoardScaleIndex = (floatingBoardScaleIndex + 1) % floatingBoardWidths.length;
+            const board = document.getElementById('floating-chalkboard');
+            board.style.width = floatingBoardWidths[floatingBoardScaleIndex] + 'px';
+        }
+
+        let dragInitialized = false;
+        function initFloatingBoardDrag() {
+            if (dragInitialized) return;
+            dragInitialized = true;
+
+            const viewport = document.getElementById('live-viewport');
+            const board = document.getElementById('floating-chalkboard');
+            let isDragging = false;
+            let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+            const onPointerDown = (e) => {
+                isDragging = true;
+                const rect = board.getBoundingClientRect();
+                const vpRect = viewport.getBoundingClientRect();
+                origLeft = rect.left - vpRect.left;
+                origTop = rect.top - vpRect.top;
+                board.style.left = origLeft + 'px';
+                board.style.top = origTop + 'px';
+                board.style.bottom = 'auto';
+                board.style.right = 'auto';
+
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = clientX;
+                startY = clientY;
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+
+                const maxLeft = viewport.clientWidth - board.offsetWidth;
+                const maxTop = viewport.clientHeight - board.offsetHeight;
+                const nextLeft = Math.min(Math.max(0, origLeft + dx), Math.max(0, maxLeft));
+                const nextTop = Math.min(Math.max(0, origTop + dy), Math.max(0, maxTop));
+
+                board.style.left = nextLeft + 'px';
+                board.style.top = nextTop + 'px';
+            };
+
+            const onPointerUp = () => {
+                isDragging = false;
+            };
+
+            board.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            board.addEventListener('touchstart', onPointerDown, { passive: false });
+            window.addEventListener('touchmove', onPointerMove, { passive: false });
+            window.addEventListener('touchend', onPointerUp);
+        }
+
+        function captureLivePhoto() {
+            const video = document.getElementById('live-video');
+            const viewport = document.getElementById('live-viewport');
+            const board = document.getElementById('floating-chalkboard');
+
+            if (!video || !video.videoWidth) return;
+
+            const vpW = viewport.clientWidth;
+            const vpH = viewport.clientHeight;
+            const vidW = video.videoWidth;
+            const vidH = video.videoHeight;
+
+            const vpRatio = vpW / vpH;
+            const vidRatio = vidW / vidH;
+
+            let sx = 0, sy = 0, sWidth = vidW, sHeight = vidH;
+            if (vidRatio > vpRatio) {
+                sWidth = vidH * vpRatio;
+                sx = (vidW - sWidth) / 2;
+            } else {
+                sHeight = vidW / vpRatio;
+                sy = (vidH - sHeight) / 2;
+            }
+
+            const capCanvas = document.createElement('canvas');
+            capCanvas.width = Math.round(sWidth);
+            capCanvas.height = Math.round(sHeight);
+            const ctx = capCanvas.getContext('2d');
+            ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, capCanvas.width, capCanvas.height);
+
+            const vpRect = viewport.getBoundingClientRect();
+            const bRect = board.getBoundingClientRect();
+            const capturedCustomRatio = {
+                xRatio: Math.max(0, (bRect.left - vpRect.left) / vpW),
+                yRatio: Math.max(0, (bRect.top - vpRect.top) / vpH),
+                wRatio: Math.min(0.85, Math.max(0.28, bRect.width / vpW))
+            };
+
+            const presetData = {
+                useChalkboard: liveShowChalkboard,
+                category: '施工中',
+                workType: document.getElementById('live-work-type').value,
+                surveyPoint: document.getElementById('live-survey-point').value,
+                location: document.getElementById('live-view-type').value,
+                boardNote: document.getElementById('live-board-note').value
+            };
+
+            closeLiveCamera();
+
+            const img = new Image();
+            img.onload = () => {
+                currentRawImage = img;
+                customBoardRatio = capturedCustomRatio;
+                openEditorModal(null, presetData);
+            };
+            img.src = capCanvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    currentRawImage = img;
+                    customBoardRatio = null;
+                    openEditorModal(null);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ==========================================
+        // 電子小黒板編集モーダル & Canvas合成処理
+        // ==========================================
+        function openEditorModal(existingRecord, livePreset = null) {
+            const modal = document.getElementById('editor-modal');
+
+            if (existingRecord) {
+                editingPhotoId = existingRecord.id;
+                customBoardRatio = existingRecord.customBoardRatio || null;
+                document.getElementById('input-use-chalkboard').checked = existingRecord.useChalkboard !== false;
+                document.getElementById('input-board-pos').value = existingRecord.customBoardRatio ? 'custom' : (existingRecord.boardPos || 'bottom-left');
+                document.getElementById('input-category').value = existingRecord.category || '施工中';
+                document.getElementById('input-work-type').value = existingRecord.workType || '';
+                document.getElementById('input-survey-point').value = existingRecord.surveyPoint || '';
+                setEditorViewType(existingRecord.location || '遠景');
+                document.getElementById('input-board-note').value = existingRecord.boardNote || '';
+                document.getElementById('input-photographer').value = existingRecord.photographer || localStorage.getItem('genba_photographer_name') || '';
+                document.getElementById('input-memo').value = existingRecord.memo || '';
+
+                const img = new Image();
+                img.onload = () => {
+                    currentRawImage = img;
+                    modal.classList.remove('hidden');
+                    renderPreviewCanvas();
+                };
+                img.src = existingRecord.rawImageData || existingRecord.finalImageData;
+            } else if (livePreset) {
+                editingPhotoId = null;
+                document.getElementById('input-use-chalkboard').checked = livePreset.useChalkboard;
+                document.getElementById('input-board-pos').value = 'custom';
+                document.getElementById('input-category').value = livePreset.category || '施工中';
+                document.getElementById('input-work-type').value = livePreset.workType || '';
+                document.getElementById('input-survey-point').value = livePreset.surveyPoint || '';
+                setEditorViewType(livePreset.location || '遠景');
+                document.getElementById('input-board-note').value = livePreset.boardNote || '';
+                document.getElementById('input-photographer').value = localStorage.getItem('genba_photographer_name') || '';
+                document.getElementById('input-memo').value = '';
+
+                modal.classList.remove('hidden');
+                renderPreviewCanvas();
+            } else {
+                editingPhotoId = null;
+                customBoardRatio = null;
+                const lastPhoto = photosList.length > 0 ? photosList[0] : null;
+                document.getElementById('input-use-chalkboard').checked = true;
+                document.getElementById('input-board-pos').value = lastPhoto ? (lastPhoto.boardPos === 'custom' ? 'bottom-left' : (lastPhoto.boardPos || 'bottom-left')) : 'bottom-left';
+                document.getElementById('input-category').value = lastPhoto ? (lastPhoto.category || '施工中') : '施工中';
+                document.getElementById('input-work-type').value = lastPhoto ? (lastPhoto.workType || '') : '';
+                document.getElementById('input-survey-point').value = lastPhoto ? (lastPhoto.surveyPoint || '') : '';
+                setEditorViewType(lastPhoto && lastPhoto.location ? lastPhoto.location : '遠景');
+                document.getElementById('input-board-note').value = '';
+                document.getElementById('input-photographer').value = localStorage.getItem('genba_photographer_name') || '';
+                document.getElementById('input-memo').value = '';
+
+                modal.classList.remove('hidden');
+                renderPreviewCanvas();
+            }
+        }
+
+        function closeEditorModal() {
+            document.getElementById('editor-modal').classList.add('hidden');
+            currentRawImage = null;
+            editingPhotoId = null;
+        }
+
+        function renderPreviewCanvas() {
+            if (!currentRawImage) return;
+            const canvas = document.getElementById('preview-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const MAX_SIZE = 960;
+            let width = currentRawImage.width;
+            let height = currentRawImage.height;
+            if (width > MAX_SIZE || height > MAX_SIZE) {
+                if (width > height) {
+                    height = Math.round((height * MAX_SIZE) / width);
+                    width = MAX_SIZE;
+                } else {
+                    width = Math.round((width * MAX_SIZE) / height);
+                    height = MAX_SIZE;
+                }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            ctx.drawImage(currentRawImage, 0, 0, width, height);
+
+            const useChalkboard = document.getElementById('input-use-chalkboard').checked;
+            if (!useChalkboard) return;
+
+            const pos = document.getElementById('input-board-pos').value;
+            const workType = document.getElementById('input-work-type').value.trim() || '測量業務';
+            const surveyPoint = document.getElementById('input-survey-point').value.trim();
+            const viewType = document.getElementById('input-location').value.trim() || '遠景';
+            const boardNote = document.getElementById('input-board-note').value.trim();
+
+            let boardW = Math.max(Math.round(width * 0.42), 260);
+            let boardH = Math.round(boardW * 0.72);
+            const margin = Math.round(width * 0.025);
+
+            let bx = margin;
+            let by = height - boardH - margin;
+            if (pos === 'custom' && customBoardRatio) {
+                boardW = Math.max(Math.round(width * customBoardRatio.wRatio), 220);
+                boardH = Math.round(boardW * 0.72);
+                bx = Math.min(Math.max(0, Math.round(width * customBoardRatio.xRatio)), Math.max(0, width - boardW));
+                by = Math.min(Math.max(0, Math.round(height * customBoardRatio.yRatio)), Math.max(0, height - boardH));
+            } else if (pos === 'bottom-right') {
+                bx = width - boardW - margin;
+                by = height - boardH - margin;
+            } else if (pos === 'top-left') {
+                bx = margin;
+                by = margin;
+            } else if (pos === 'top-right') {
+                bx = width - boardW - margin;
+                by = margin;
+            }
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.94)';
+            ctx.fillRect(bx, by, boardW, boardH);
+
+            const borderW = Math.max(3, Math.round(boardW * 0.015));
+            ctx.strokeStyle = '#B45309';
+            ctx.lineWidth = borderW;
+            ctx.strokeRect(bx, by, boardW, boardH);
+
+            const pad = Math.round(boardW * 0.035);
+            const innerX = bx + pad;
+            const innerY = by + pad;
+            const innerW = boardW - pad * 2;
+            const innerH = boardH - pad * 2;
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = Math.max(1.5, Math.round(boardW * 0.005));
+            ctx.strokeRect(innerX, innerY, innerW, innerH);
+
+            const row1H = innerH * 0.22;
+            const row2H = innerH * 0.20;
+            const row3H = innerH * 0.20;
+            const row4H = innerH * 0.22;
+
+            ctx.beginPath();
+            ctx.moveTo(innerX, innerY + row1H);
+            ctx.lineTo(innerX + innerW, innerY + row1H);
+            ctx.moveTo(innerX, innerY + row1H + row2H);
+            ctx.lineTo(innerX + innerW, innerY + row1H + row2H);
+            ctx.moveTo(innerX, innerY + row1H + row2H + row3H);
+            ctx.lineTo(innerX + innerW, innerY + row1H + row2H + row3H);
+            ctx.moveTo(innerX, innerY + row1H + row2H + row3H + row4H);
+            ctx.lineTo(innerX + innerW, innerY + row1H + row2H + row3H + row4H);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textBaseline = 'middle';
+            const fontSizeBase = Math.max(11, Math.round(boardW * 0.046));
+            const textPad = Math.round(boardW * 0.025);
+
+            const drawClippedText = (text, x, y, maxW, fontSize, bold = false) => {
+                ctx.font = `${bold ? 'bold ' : ''}${fontSize}px "Noto Sans JP", sans-serif`;
+                let str = text;
+                while (ctx.measureText(str).width > maxW && str.length > 1) {
+                    str = str.slice(0, -1);
+                }
+                ctx.fillText(str, x, y);
+            };
+
+            drawClippedText(`工事名: ${projectInfo.name}`, innerX + textPad, innerY + row1H / 2, innerW - textPad * 2, fontSizeBase, true);
+            drawClippedText(`業務名: ${workType}`, innerX + textPad, innerY + row1H + row2H / 2, innerW - textPad * 2, fontSizeBase, true);
+
+            const pointAndView = surveyPoint ? `測点: ${surveyPoint} ｜ ${viewType}` : `区分: ${viewType}`;
+            drawClippedText(pointAndView, innerX + textPad, innerY + row1H + row2H + row3H / 2, innerW - textPad * 2, fontSizeBase, true);
+
+            drawClippedText(boardNote || '観測状況', innerX + textPad, innerY + row1H + row2H + row3H + row4H / 2, innerW - textPad * 2, Math.round(fontSizeBase * 0.92));
+
+            const row5Y = innerY + row1H + row2H + row3H + row4H + (innerH - (row1H + row2H + row3H + row4H)) / 2;
+            drawClippedText(`${projectInfo.contractor}`, innerX + textPad, row5Y, innerW - textPad * 2, Math.round(fontSizeBase * 0.88));
+
+            ctx.restore();
+        }
+
+        function initPreviewCanvasDrag() {
+            const canvas = document.getElementById('preview-canvas');
+            if (!canvas) return;
+            let isDragging = false;
+            let offsetX = 0, offsetY = 0;
+
+            const getBoardRect = () => {
+                const cw = canvas.width;
+                const ch = canvas.height;
+                const pos = document.getElementById('input-board-pos').value;
+                const margin = Math.round(cw * 0.025);
+                let bw = Math.max(Math.round(cw * 0.42), 260);
+                let bh = Math.round(bw * 0.72);
+                let bx = margin;
+                let by = ch - bh - margin;
+
+                if (pos === 'custom' && customBoardRatio) {
+                    bw = Math.max(Math.round(cw * customBoardRatio.wRatio), 220);
+                    bh = Math.round(bw * 0.72);
+                    bx = Math.min(Math.max(0, Math.round(cw * customBoardRatio.xRatio)), Math.max(0, cw - bw));
+                    by = Math.min(Math.max(0, Math.round(ch * customBoardRatio.yRatio)), Math.max(0, ch - bh));
+                } else if (pos === 'bottom-right') {
+                    bx = cw - bw - margin;
+                    by = ch - bh - margin;
+                } else if (pos === 'top-left') {
+                    bx = margin;
+                    by = margin;
+                } else if (pos === 'top-right') {
+                    bx = cw - bw - margin;
+                    by = margin;
+                }
+                return { bx, by, bw, bh, cw, ch };
+            };
+
+            const getCanvasCoords = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                return {
+                    x: (clientX - rect.left) * scaleX,
+                    y: (clientY - rect.top) * scaleY
+                };
+            };
+
+            const onDown = (e) => {
+                if (!document.getElementById('input-use-chalkboard').checked) return;
+                const pt = getCanvasCoords(e);
+                const r = getBoardRect();
+                if (pt.x >= r.bx && pt.x <= r.bx + r.bw && pt.y >= r.by && pt.y <= r.by + r.bh) {
+                    isDragging = true;
+                    offsetX = pt.x - r.bx;
+                    offsetY = pt.y - r.by;
+                    customBoardRatio = {
+                        xRatio: r.bx / r.cw,
+                        yRatio: r.by / r.ch,
+                        wRatio: r.bw / r.cw
+                    };
+                    document.getElementById('input-board-pos').value = 'custom';
+                    if (e.cancelable) e.preventDefault();
+                }
+            };
+
+            const onMove = (e) => {
+                if (!isDragging) return;
+                if (e.cancelable) e.preventDefault();
+                const pt = getCanvasCoords(e);
+                const r = getBoardRect();
+                const nextX = Math.min(Math.max(0, pt.x - offsetX), Math.max(0, r.cw - r.bw));
+                const nextY = Math.min(Math.max(0, pt.y - offsetY), Math.max(0, r.ch - r.bh));
+                customBoardRatio = {
+                    xRatio: nextX / r.cw,
+                    yRatio: nextY / r.ch,
+                    wRatio: r.bw / r.cw
+                };
+                renderPreviewCanvas();
+            };
+
+            const onUp = () => {
+                isDragging = false;
+            };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            canvas.addEventListener('touchstart', onDown, { passive: false });
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        }
+
+        async function savePhotoRecord() {
+            if (!currentRawImage) return;
+            renderPreviewCanvas();
+
+            const canvas = document.getElementById('preview-canvas');
+            const finalImageData = canvas.toDataURL('image/jpeg', 0.78);
+
+            const rawCanvas = document.createElement('canvas');
+            rawCanvas.width = canvas.width;
+            rawCanvas.height = canvas.height;
+            rawCanvas.getContext('2d').drawImage(currentRawImage, 0, 0, canvas.width, canvas.height);
+            const rawImageData = rawCanvas.toDataURL('image/jpeg', 0.72);
+
+            const photographerName = document.getElementById('input-photographer').value.trim();
+            if (photographerName) {
+                localStorage.setItem('genba_photographer_name', photographerName);
+            }
+
+            const record = {
+                id: editingPhotoId || 'photo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                projectId: activeProjectId,
+                createdAt: editingPhotoId
+                    ? (photosList.find(p => p.id === editingPhotoId)?.createdAt || Date.now())
+                    : Date.now(),
+                useChalkboard: document.getElementById('input-use-chalkboard').checked,
+                boardPos: document.getElementById('input-board-pos').value,
+                customBoardRatio: customBoardRatio,
+                category: document.getElementById('input-category').value,
+                workType: document.getElementById('input-work-type').value.trim() || '測量業務',
+                surveyPoint: document.getElementById('input-survey-point').value.trim(),
+                location: document.getElementById('input-location').value.trim() || '遠景',
+                boardNote: document.getElementById('input-board-note').value.trim(),
+                photographer: photographerName || '担当者',
+                memo: document.getElementById('input-memo').value.trim(),
+                finalImageData,
+                rawImageData
+            };
+
+            await saveRecordToDB(record);
+            const idx = allPhotosList.findIndex(p => p.id === record.id);
+            if (idx >= 0) {
+                allPhotosList[idx] = record;
+            } else {
+                allPhotosList.unshift(record);
+            }
+            applyActiveProjectPhotos();
+            closeEditorModal();
+            showToast(`「${projectInfo.name}」の台帳に保存しました`);
+        }
+
+        // ==========================================
+        // 一覧表示 & フィルタリング
+        // ==========================================
+        function setFilter(category) {
+            currentFilter = category;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.className = 'filter-btn active px-3 py-1.5 rounded-full font-bold bg-safety-yellow text-safety-navy transition';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-full font-medium bg-slate-700 text-slate-200 hover:bg-slate-600 transition';
+                }
+            });
+            renderPhotoList();
+        }
+
+        function getCategoryBadgeClass(cat) {
+            switch (cat) {
+                case '施工前': return 'bg-blue-100 text-blue-800 border-blue-200';
+                case '施工中': return 'bg-amber-100 text-amber-800 border-amber-200';
+                case '完了': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                case '安全・資材': return 'bg-purple-100 text-purple-800 border-purple-200';
+                default: return 'bg-slate-100 text-slate-800 border-slate-200';
+            }
+        }
+
+        function renderPhotoList() {
+            const listEl = document.getElementById('photo-list');
+            const emptyEl = document.getElementById('empty-state');
+            document.getElementById('count-all').textContent = photosList.length;
+
+            const filtered = currentFilter === 'ALL'
+                ? photosList
+                : photosList.filter(p => p.category === currentFilter);
+
+            if (photosList.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            } else {
+                emptyEl.classList.add('hidden');
+            }
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="col-span-full bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
+                        「${escapeHtml(currentFilter)}」区分の写真はまだ登録されていません。
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map((item, index) => {
+                const badgeClass = getCategoryBadgeClass(item.category);
+                const pointText = item.surveyPoint ? `測点: ${escapeHtml(item.surveyPoint)} ｜ ` : '';
+                return `
+                    <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col print-page-break print:border-black print:rounded-none print:shadow-none">
+                        <div class="relative bg-slate-900 aspect-[4/3] overflow-hidden group cursor-pointer" onclick="openLightbox('${escapeHtml(item.id)}')">
+                            <img src="${item.finalImageData}" alt="${escapeHtml(item.workType)}" class="w-full h-full object-cover">
+                            <div class="absolute top-2.5 left-2.5 flex items-center space-x-1.5 no-print">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-md border shadow-sm ${badgeClass}">
+                                    ${escapeHtml(item.category)}
+                                </span>
+                                <span class="text-xs font-bold px-2 py-1 rounded-md bg-slate-900/80 text-white border border-white/20">
+                                    ${escapeHtml(item.location || '遠景')}
+                                </span>
+                            </div>
+                            <button onclick="event.stopPropagation(); openLightbox('${escapeHtml(item.id)}')" class="absolute bottom-2.5 right-2.5 bg-black/60 text-white p-2 rounded-lg opacity-90 hover:bg-black transition no-print" title="拡大表示">
+                                <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="p-3.5 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+                                    <span class="font-semibold">No.${filtered.length - index} ｜ ${pointText}${escapeHtml(item.location || '遠景')}</span>
+                                    <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-medium">撮影: ${escapeHtml(item.photographer || '担当者')}</span>
+                                </div>
+                                <h3 class="font-bold text-base text-slate-900 leading-snug">
+                                    ${escapeHtml(item.workType)}
+                                </h3>
+                                ${item.boardNote ? `<p class="text-xs text-slate-700 mt-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100"><span class="font-bold text-slate-500">作業状況:</span> ${escapeHtml(item.boardNote)}</p>` : ''}
+                                ${item.memo ? `<p class="text-xs text-slate-600 mt-1.5 leading-relaxed"><span class="font-bold text-slate-500">備考:</span> ${escapeHtml(item.memo)}</p>` : ''}
+                            </div>
+
+                            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between no-print">
+                                <a href="${item.finalImageData}" download="${escapeHtml(projectInfo.name)}_${escapeHtml(item.workType)}_${escapeHtml(item.location)}.jpg" class="text-xs font-bold text-slate-600 hover:text-safety-navy flex items-center space-x-1 py-1 px-2 rounded hover:bg-slate-100 transition">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span>画像保存</span>
+                                </a>
+                                <div class="flex items-center space-x-1">
+                                    <button onclick="editPhoto('${escapeHtml(item.id)}')" class="text-xs font-bold text-blue-600 hover:bg-blue-50 flex items-center space-x-1 py-1.5 px-2.5 rounded-lg transition">
+                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                        <span>編集</span>
+                                    </button>
+                                    <button onclick="promptDeletePhoto('${escapeHtml(item.id)}')" class="text-xs font-bold text-red-600 hover:bg-red-50 flex items-center space-x-1 py-1.5 px-2.5 rounded-lg transition">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        <span>削除</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 編集・削除・拡大プレビュー・印刷出力・ユーティリティ
+        // ==========================================
+        function editPhoto(id) {
+            const record = photosList.find(p => p.id === id);
+            if (record) {
+                openEditorModal(record);
+            }
+        }
+
+        function promptDeletePhoto(id) {
+            deleteTargetId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        async function confirmDeletePhoto() {
+            if (!deleteTargetId) return;
+            await deleteRecordFromDB(deleteTargetId);
+            allPhotosList = allPhotosList.filter(p => p.id !== deleteTargetId);
+            applyActiveProjectPhotos();
+            closeDeleteModal();
+            showToast('写真を削除しました');
+        }
+
+        function openLightbox(id) {
+            const record = photosList.find(p => p.id === id);
+            if (!record) return;
+            document.getElementById('lightbox-img').src = record.finalImageData;
+            const pointStr = record.surveyPoint ? ` / 測点: ${record.surveyPoint}` : '';
+            document.getElementById('lightbox-caption').textContent = `${record.workType}${pointStr}（${record.location || '遠景'}）`;
+            document.getElementById('lightbox-modal').classList.remove('hidden');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox-modal').classList.add('hidden');
+        }
+
+        function preparePrintReport() {
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+            const filteredCount = currentFilter === 'ALL'
+                ? photosList.length
+                : photosList.filter(p => p.category === currentFilter).length;
+
+            document.getElementById('print-date').textContent = `出力日: ${dateStr}`;
+            document.getElementById('print-photo-count').textContent = `写真枚数: ${filteredCount}枚`;
+
+            window.print();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[m];
+            });
+        }
+    </script>
+</body>
+</html>
