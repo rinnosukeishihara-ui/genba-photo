@@ -3,19 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ゲンバフォト｜電子小黒板・測量＆工事写真台帳</title>
+  <title>シンプル現場黒板</title>
   <style>
     :root {
-      --primary: #1e293b;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #1e293b;
       --accent: #f59e0b;
-      --accent-hover: #d97706;
-      --board-green: #14432a;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
     }
 
     * {
@@ -23,1007 +20,1103 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
       background: var(--bg);
       color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    }
+
+    /* 共通ヘッダー */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pill-btn.accent {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* =========================
+       画面1：工事一覧画面
+    ========================= */
+    #list-screen {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
       padding-bottom: 90px;
     }
 
-    /* ヘッダー */
-    header {
-      background: var(--primary);
+    .sort-select {
+      background: var(--panel);
       color: #fff;
-      padding: 10px 14px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    .header-top {
+    .project-list {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .project-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.08s;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .project-card:active {
+      transform: scale(0.985);
+      border-color: var(--accent);
     }
 
-    .brand-icon {
-      background: var(--accent);
-      color: #000;
-      font-weight: 900;
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 13px;
+    .project-info {
+      flex: 1;
+      min-width: 0;
     }
 
-    .brand-title {
+    .project-updated {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .project-name {
       font-size: 16px;
       font-weight: 800;
-      letter-spacing: 0.03em;
-    }
-
-    .brand-sub {
-      font-size: 10px;
-      color: #94a3b8;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .btn-header {
-      background: rgba(255,255,255,0.12);
       color: #fff;
-      border: 1px solid rgba(255,255,255,0.25);
-      padding: 6px 10px;
-      border-radius: 6px;
+      word-break: break-all;
+      margin-bottom: 4px;
+    }
+
+    .project-sub {
       font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .btn-header.site-btn {
-      background: #0f172a;
-      border-color: var(--accent);
-      color: #fde68a;
-      max-width: 170px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .btn-header.accent {
-      background: var(--accent);
-      color: #000;
-      border-color: var(--accent);
-    }
-
-    /* フィルタータブ */
-    .filter-bar {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 10px 14px 4px;
-      scrollbar-width: none;
-    }
-    .filter-bar::-webkit-scrollbar { display: none; }
-
-    .filter-chip {
-      background: #fff;
-      border: 1px solid var(--border);
       color: var(--muted);
-      padding: 6px 12px;
-      border-radius: 999px;
+    }
+
+    .project-del-btn {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 7px 10px;
       font-size: 12px;
       font-weight: 700;
-      white-space: nowrap;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .filter-chip.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    /* メインコンテナ */
-    main {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 12px 14px;
-    }
-
-    .empty-state {
-      background: #fff;
-      border-radius: 14px;
-      padding: 40px 20px;
+    .empty-box {
       text-align: center;
-      margin-top: 16px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-    }
-
-    .empty-icon {
-      font-size: 40px;
-      margin-bottom: 10px;
-    }
-
-    /* 写真グリッド */
-    .photo-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 14px;
-      margin-top: 8px;
-    }
-
-    .photo-card {
-      background: var(--card);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      border: 1px solid #e2e8f0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .photo-thumb-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      background: #000;
-      cursor: pointer;
-    }
-
-    .photo-thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .photo-badge {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      background: rgba(15, 23, 42, 0.82);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 4px;
-    }
-
-    .photo-info {
-      padding: 10px 12px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .photo-title {
-      font-weight: 800;
-      font-size: 14px;
-      color: var(--text);
-    }
-
-    .photo-meta {
-      font-size: 12px;
+      padding: 60px 20px;
       color: var(--muted);
-      line-height: 1.4;
+      font-size: 14px;
+      line-height: 1.7;
     }
 
-    .photo-actions {
-      display: flex;
-      border-top: 1px solid #e2e8f0;
-    }
-
-    .photo-actions button {
-      flex: 1;
-      background: #fff;
-      border: none;
-      padding: 9px 4px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--primary);
-      cursor: pointer;
-      border-right: 1px solid #e2e8f0;
-    }
-    .photo-actions button:last-child { border-right: none; }
-    .photo-actions button.danger { color: var(--danger); }
-
-    /* 下部固定バー */
-    .bottom-bar {
+    .fab-add {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(255,255,255,0.96);
-      backdrop-filter: blur(8px);
-      border-top: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      z-index: 90;
-    }
-
-    .btn-main {
-      padding: 12px 20px;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 800;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn-camera {
+      right: 18px;
+      bottom: 24px;
       background: var(--accent);
       color: #000;
-      flex: 2;
-      max-width: 260px;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 900;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 40;
     }
 
-    .btn-album {
-      background: #e2e8f0;
-      color: var(--primary);
-      flex: 1;
-      max-width: 150px;
-    }
-
-    /* ライブカメラモーダル */
-    #camera-modal {
+    /* =========================
+       画面2：黒板確認・編集画面
+    ========================= */
+    #board-screen {
       display: none;
-      position: fixed;
-      inset: 0;
-      background: #000;
-      z-index: 1000;
       flex-direction: column;
+      min-height: 100dvh;
+      padding-bottom: 95px;
     }
 
-    .cam-top-bar {
+    .board-container {
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+
+    /* 黒板変更＆背景色切替バー */
+    .template-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 14px;
-      background: rgba(0,0,0,0.75);
-      color: #fff;
-      z-index: 10;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .cam-viewport {
-      position: relative;
-      flex: 1;
-      overflow: hidden;
+    .current-tpl-badge {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .btn-change-board {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-change-board:active {
+      transform: scale(0.96);
+    }
+
+    /* 背景色セレクター（緑・白・黒・黄色） */
+    .color-bar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      background: #000;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      gap: 8px;
     }
 
-    #camera-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .color-bar-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      white-space: nowrap;
     }
 
-    /* ライブ小黒板オーバーレイ */
-    #live-board {
-      position: absolute;
-      left: 14px;
-      bottom: 14px;
-      width: 245px;
-      background: var(--board-green);
-      border: 3px solid #d97706;
+    .color-options {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 2px solid #475569;
+      background: #0f172a;
       color: #fff;
-      font-size: 11px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.6);
-      touch-action: none;
-      user-select: none;
-      cursor: move;
+      transition: transform 0.08s, border-color 0.15s;
     }
 
-    #live-board table {
+    .color-btn.active {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+    }
+
+    .color-btn:active {
+      transform: scale(0.94);
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      display: inline-block;
+    }
+
+    /* 黒板プレビュー本体 */
+    .blackboard-box {
+      border-radius: 4px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+      overflow: hidden;
+      transition: all 0.15s;
+    }
+
+    .blackboard-box table {
       width: 100%;
       border-collapse: collapse;
     }
 
-    #live-board td {
-      border: 1px solid rgba(255,255,255,0.65);
-      padding: 3px 5px;
+    .blackboard-box td {
+      padding: 9px 12px;
+      font-size: 15px;
+      line-height: 1.4;
+      word-break: break-all;
+    }
+
+    .blackboard-box td.lbl {
+      width: 96px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .blackboard-box td.val {
+      font-weight: 700;
+    }
+
+    /* 編集フォーム */
+    .edit-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .edit-section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .field input, .field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    .field input:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip:active {
+      background: var(--accent);
+      color: #000;
+    }
+
+    /* 下部固定アクションバー */
+    .bottom-action-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px 20px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .btn-primary-full {
+      max-width: 600px;
+      width: 100%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+
+    /* =========================
+       テンプレート選択シート（10種）
+    ========================= */
+    .tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .tpl-card {
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tpl-card.active {
+      border-color: var(--accent);
+      background: #1e293b;
+    }
+
+    .tpl-mini-board {
+      border-radius: 3px;
+      padding: 6px;
+      font-size: 10px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+
+    .tpl-mini-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid currentColor;
+      padding: 2px 0;
+      opacity: 0.9;
+    }
+    .tpl-mini-row:last-child { border-bottom: none; }
+
+    .tpl-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .tpl-desc {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* =========================
+       画面3：カメラ撮影画面
+    ========================= */
+    #camera-screen {
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+      background: #000;
+      overflow: hidden;
+    }
+
+    .viewport {
+      position: relative;
+      flex: 1;
+      background: #000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #cam-board {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: 235px;
+      font-size: 11px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+      touch-action: none;
+      cursor: move;
+      z-index: 10;
+    }
+
+    #cam-board table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    #cam-board td {
+      padding: 4px 6px;
       line-height: 1.25;
       word-break: break-all;
     }
 
-    #live-board td.lbl {
-      width: 56px;
-      font-weight: 700;
-      background: rgba(0,0,0,0.18);
+    #cam-board td.lbl {
+      width: 58px;
       text-align: center;
-      font-size: 10px;
+      font-weight: 700;
     }
 
-    .cam-controls {
-      background: #0f172a;
-      padding: 12px 16px 22px;
+    .cam-bottom-bar {
+      background: var(--bg);
+      padding: 12px 16px 24px;
       display: flex;
-      justify-content: space-around;
+      justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      z-index: 20;
     }
 
-    .shutter-btn {
-      width: 68px;
-      height: 68px;
+    .thumb-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      position: relative;
+    }
+
+    .thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .thumb-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: var(--accent);
+      color: #000;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-top-left-radius: 4px;
+    }
+
+    .shutter {
+      width: 70px;
+      height: 70px;
       border-radius: 50%;
       background: #fff;
       border: 5px solid #94a3b8;
       cursor: pointer;
     }
-    .shutter-btn:active { transform: scale(0.93); }
 
-    .cam-sub-btn {
-      background: rgba(255,255,255,0.15);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.3);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* 黒板クイック編集ドロワー */
-    #cam-drawer {
-      display: none;
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      max-height: 75vh;
-      overflow-y: auto;
-      background: #1e293b;
-      color: #fff;
-      padding: 14px;
-      border-top-left-radius: 16px;
-      border-top-right-radius: 16px;
-      z-index: 20;
-      box-shadow: 0 -4px 20px rgba(0,0,0,0.6);
-    }
-
-    /* 汎用モーダル */
+    /* モーダル・シート・トースト */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      z-index: 900;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 120;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 16px;
     }
 
-    .modal-box {
-      background: #fff;
-      border-radius: 14px;
-      width: 100%;
-      max-width: 520px;
-      max-height: 90vh;
-      overflow-y: auto;
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid #475569;
+      border-radius: 16px;
       padding: 18px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-
-    .modal-title {
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .close-btn {
-      background: #f1f5f9;
-      border: none;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    /* フォーム＆チップ */
-    .form-group {
-      margin-bottom: 12px;
-    }
-
-    .form-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 4px;
-      color: inherit;
-    }
-
-    .form-input, .form-select {
       width: 100%;
-      padding: 9px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
+      max-width: 400px;
     }
 
-    .chip-list {
+    .sheet {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 100;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .sheet-body {
+      background: var(--panel);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      padding: 16px;
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+
+    .sheet-head {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 6px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 10px;
     }
 
-    .opt-chip {
-      display: inline-flex;
-      align-items: center;
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .g-card {
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .g-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .g-actions {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px;
       gap: 4px;
-      background: #e2e8f0;
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
-      padding: 5px 9px;
+    }
+
+    .g-actions button {
+      flex: 1;
+      background: #1e293b;
+      color: #fff;
+      border: none;
       border-radius: 6px;
-      font-size: 12px;
+      padding: 6px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .opt-chip.selected {
-      background: var(--accent);
-      color: #000;
-      border-color: var(--accent);
+    #flash {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 999;
+      transition: opacity 0.15s;
     }
 
-    .opt-chip .del-opt {
-      color: #64748b;
-      font-weight: 900;
-      padding-left: 3px;
-    }
-
-    .add-opt-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    .add-opt-row input {
-      flex: 1;
-      padding: 7px 9px;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      font-size: 13px;
-    }
-
-    .add-opt-row button {
-      background: var(--accent);
-      color: #000;
-      border: none;
-      border-radius: 6px;
-      padding: 0 12px;
-      font-weight: 800;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    /* 現場リスト */
-    .site-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-    .site-item.active {
-      border-color: var(--accent);
-      background: #fffbeb;
-    }
-
-    /* トースト */
     #toast {
       position: fixed;
-      top: 66px;
+      top: 62px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--accent);
       color: #fff;
-      padding: 9px 16px;
+      padding: 7px 14px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      z-index: 2000;
+      z-index: 500;
       display: none;
       white-space: nowrap;
-    }
-
-    /* 台帳印刷用レイアウト */
-    #print-ledger { display: none; }
-
-    @media print {
-      body > *:not(#print-ledger) { display: none !important; }
-      #print-ledger {
-        display: block !important;
-        padding: 10mm;
-        background: #fff;
-        color: #000;
-      }
-      .ledger-header {
-        border-bottom: 2px solid #000;
-        padding-bottom: 6px;
-        margin-bottom: 12px;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-      }
-      .ledger-row {
-        display: flex;
-        border: 1px solid #333;
-        margin-bottom: 10px;
-        page-break-inside: avoid;
-        height: 76mm;
-      }
-      .ledger-photo {
-        width: 58%;
-        border-right: 1px solid #333;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #f8fafc;
-      }
-      .ledger-photo img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-      }
-      .ledger-meta {
-        width: 42%;
-        padding: 8px 10px;
-        font-size: 11px;
-        line-height: 1.6;
-      }
-      .ledger-meta div {
-        border-bottom: 1px dotted #94a3b8;
-        padding: 3px 0;
-      }
     }
   </style>
 </head>
 <body>
 
+<div id="flash"></div>
 <div id="toast"></div>
 
-<header>
-  <div class="header-top">
-    <div class="brand">
-      <span class="brand-icon">工事・測量</span>
-      <div>
-        <div class="brand-title">ゲンバフォト</div>
-        <div class="brand-sub">電子小黒板・測量＆工事写真台帳 ● 端末保存</div>
-      </div>
-    </div>
-    <div class="header-actions">
-      <button class="btn-header site-btn" onclick="openSiteModal()" id="current-site-btn">📁 現場選択</button>
-      <button class="btn-header" onclick="openBackupModal()">💾 PC移行・保存</button>
-      <button class="btn-header accent" onclick="printLedger()">🖨️ 台帳印刷</button>
-    </div>
+<!-- =========================
+     画面1：工事一覧画面
+========================= -->
+<div id="list-screen">
+  <div class="app-header">
+    <div class="header-title">📋 工事一覧</div>
+    <select class="sort-select" id="sort-select" onchange="changeSort(this.value)">
+      <option value="updated">並べ替え: 更新順</option>
+      <option value="created">並べ替え: 登録時間順</option>
+      <option value="name">並べ替え: 工事の名前順</option>
+    </select>
   </div>
-</header>
 
-<div class="filter-bar" id="filter-bar">
-  <button class="filter-chip active" data-filter="ALL" onclick="setFilter('ALL')">すべて (0)</button>
-  <button class="filter-chip" data-filter="遠景" onclick="setFilter('遠景')">遠景</button>
-  <button class="filter-chip" data-filter="近景" onclick="setFilter('近景')">近景</button>
-  <button class="filter-chip" data-filter="施工前" onclick="setFilter('施工前')">施工前</button>
-  <button class="filter-chip" data-filter="施工中" onclick="setFilter('施工中')">施工中</button>
-  <button class="filter-chip" data-filter="完了" onclick="setFilter('完了')">完了</button>
+  <div class="project-list" id="project-list"></div>
+
+  <button class="fab-add" onclick="openNewProjectModal()">＋ 新しい工事</button>
 </div>
 
-<main>
-  <div id="photo-container"></div>
-</main>
-
-<div class="bottom-bar">
-  <input type="file" id="album-input" accept="image/*" multiple style="display:none" onchange="handleAlbumFiles(event)">
-  <button class="btn-main btn-album" onclick="triggerGallery()">🖼️ アルバム</button>
-  <button class="btn-main btn-camera" onclick="openCamera()">📷 カメラで撮影</button>
-</div>
-
-<!-- ライブカメラモーダル -->
-<div id="camera-modal">
-  <div class="cam-top-bar">
-    <button class="cam-sub-btn" onclick="closeCamera()">✕ 閉じる</button>
-    <span style="font-size:12px; font-weight:700;">黒板はドラッグで移動できます</span>
-    <button class="cam-sub-btn" onclick="toggleBoardVisible()" id="toggle-board-btn">黒板: ON</button>
-  </div>
-
-  <div class="cam-viewport" id="cam-viewport">
-    <video id="camera-video" autoplay playsinline muted></video>
-    <div id="live-board">
-      <table>
-        <tr><td class="lbl">工事名</td><td id="lb-project"></td></tr>
-        <tr><td class="lbl">業務・工種</td><td id="lb-work"></td></tr>
-        <tr><td class="lbl">測点・箇所</td><td id="lb-point"></td></tr>
-        <tr><td class="lbl">区分・状況</td><td id="lb-dist-status"></td></tr>
-        <tr><td class="lbl">備考・メモ</td><td id="lb-memo"></td></tr>
-        <tr><td class="lbl">撮影日</td><td id="lb-date"></td></tr>
-        <tr><td class="lbl">施工者</td><td id="lb-company"></td></tr>
-      </table>
+<!-- 新しい工事追加モーダル -->
+<div class="modal-backdrop" id="new-project-modal" onclick="closeModal('new-project-modal')">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="sheet-head">
+      <strong style="font-size:16px;">＋ 新しい工事を追加</strong>
+      <button class="pill-btn" onclick="closeModal('new-project-modal')">✕</button>
     </div>
-
-    <!-- クイック黒板編集ドロワー -->
-    <div id="cam-drawer">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="font-size:14px;">📝 黒板内容の変更＆選択肢追加</strong>
-        <button class="cam-sub-btn" onclick="toggleCamDrawer(false)">完了</button>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">業務名・工種</label>
-        <div class="chip-list" id="cam-chips-work"></div>
-        <div class="add-opt-row">
-          <input type="text" id="new-opt-work" placeholder="新しい業務名を追加...">
-          <button onclick="addCustomOption('work', 'new-opt-work')">＋追加</button>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">測点・点番号</label>
-        <div class="chip-list" id="cam-chips-point"></div>
-        <div class="add-opt-row">
-          <input type="text" id="new-opt-point" placeholder="例: No.10, T.5, B.M.2">
-          <button onclick="addCustomOption('point', 'new-opt-point')">＋追加</button>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">遠景 / 近景</label>
-        <div class="chip-list" id="cam-chips-dist"></div>
-        <div class="add-opt-row">
-          <input type="text" id="new-opt-dist" placeholder="例: 全景, 拡大">
-          <button onclick="addCustomOption('dist', 'new-opt-dist')">＋追加</button>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">作業状況</label>
-        <div class="chip-list" id="cam-chips-status"></div>
-        <div class="add-opt-row">
-          <input type="text" id="new-opt-status" placeholder="例: 観測状況, 杭打設">
-          <button onclick="addCustomOption('status', 'new-opt-status')">＋追加</button>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">備考・自由メモ</label>
-        <input type="text" class="form-input" id="cam-input-memo" oninput="updateBoardField('memo', this.value)" placeholder="自由入力...">
-      </div>
+    <div class="field">
+      <label>工事名（案件名）</label>
+      <input type="text" id="new-project-name" placeholder="例: 〇〇邸 外構工事 / 〇〇地区測量">
     </div>
-  </div>
-
-  <div class="cam-controls">
-    <button class="cam-sub-btn" onclick="toggleCamDrawer(true)">✏️ 黒板文字変更</button>
-    <button class="shutter-btn" onclick="capturePhoto()" aria-label="撮影"></button>
-    <button class="cam-sub-btn" onclick="switchCamera()">🔄 カメラ切替</button>
+    <button class="pill-btn accent" style="width:100%; padding:12px; font-size:14px;" onclick="createProject()">追加して黒板を開く</button>
   </div>
 </div>
 
-<!-- 現場切替・作成モーダル -->
-<div class="modal-backdrop" id="site-modal">
-  <div class="modal-box">
-    <div class="modal-header">
-      <div class="modal-title">📁 現場（保存先）の切替・新規作成</div>
-      <button class="close-btn" onclick="closeModal('site-modal')">✕</button>
+<!-- =========================
+     画面2：黒板確認・編集画面
+========================= -->
+<div id="board-screen">
+  <div class="app-header">
+    <button class="pill-btn" onclick="goToList()">← 工事一覧</button>
+    <div class="header-title">📝 黒板の編集</div>
+    <button class="pill-btn" onclick="openGallerySheet()" id="board-photo-count-btn">写真 0枚</button>
+  </div>
+
+  <div class="board-container">
+    <!-- 黒板変更（テンプレート切替）バー -->
+    <div class="template-bar">
+      <div class="current-tpl-badge" id="current-tpl-label">種類: 1. 標準グリーン（定番）</div>
+      <button class="btn-change-board" onclick="openTemplateSheet()">🎨 黒板変更</button>
     </div>
 
-    <div id="site-list"></div>
-
-    <div style="border-top:1px solid #e2e8f0; padding-top:12px; margin-top:12px;">
-      <div style="font-weight:800; font-size:13px; margin-bottom:8px;">＋ 新しい現場を追加</div>
-      <div class="form-group">
-        <label class="form-label">現場名（工事・業務名称）</label>
-        <input type="text" class="form-input" id="new-site-name" placeholder="例: 令和8年度 〇〇地区基準点測量業務">
+    <!-- 背景色切替バー（緑・白・黒・黄色） -->
+    <div class="color-bar">
+      <span class="color-bar-label">背景色</span>
+      <div class="color-options">
+        <button type="button" class="color-btn" data-color="green" onclick="changeBoardColor('green')">
+          <span class="color-dot" style="background:#14432a;"></span>緑
+        </button>
+        <button type="button" class="color-btn" data-color="white" onclick="changeBoardColor('white')">
+          <span class="color-dot" style="background:#ffffff;"></span>白
+        </button>
+        <button type="button" class="color-btn" data-color="black" onclick="changeBoardColor('black')">
+          <span class="color-dot" style="background:#111827;"></span>黒
+        </button>
+        <button type="button" class="color-btn" data-color="yellow" onclick="changeBoardColor('yellow')">
+          <span class="color-dot" style="background:#facc15;"></span>黄色
+        </button>
       </div>
-      <div class="form-group">
-        <label class="form-label">施工・測量業者名</label>
-        <input type="text" class="form-input" id="new-site-company" placeholder="例: 株式会社〇〇測量設計">
-      </div>
-      <button class="btn-main btn-camera" style="width:100%; max-width:none;" onclick="createSite()">保存してこの現場に切替</button>
     </div>
+
+    <!-- リアルタイム黒板プレビュー -->
+    <div class="blackboard-box" id="preview-board-box">
+      <table id="preview-board-table"></table>
+    </div>
+
+    <!-- 黒板編集フォーム -->
+    <div class="edit-card">
+      <div class="edit-section-title">✏️ 黒板の文字を編集（自動保存）</div>
+
+      <div class="field">
+        <label id="lbl-in-project">工事名</label>
+        <input type="text" id="edit-project" oninput="onEditProjectName(this.value)" placeholder="工事名を入力">
+      </div>
+
+      <div class="field" id="field-work">
+        <label id="lbl-in-work">工種・内容</label>
+        <input type="text" id="edit-work" oninput="onEditBoard('work', this.value)" placeholder="例: 現況確認 / 基準点測量">
+        <div class="chips" id="chips-work"></div>
+      </div>
+
+      <div class="field" id="field-place">
+        <label id="lbl-in-place">測点・場所</label>
+        <input type="text" id="edit-place" oninput="onEditBoard('place', this.value)" placeholder="例: No.1 / 北側境界">
+        <div class="chips" id="chips-place"></div>
+      </div>
+
+      <div class="field" id="field-memo">
+        <label id="lbl-in-memo">備考・メモ</label>
+        <textarea rows="2" id="edit-memo" oninput="onEditBoard('memo', this.value)" placeholder="例: 施工前 遠景"></textarea>
+        <div class="chips" id="chips-memo"></div>
+      </div>
+
+      <div class="field" id="field-date">
+        <label id="lbl-in-date">撮影日</label>
+        <input type="text" id="edit-date" oninput="onEditBoard('date', this.value)" placeholder="YYYY/MM/DD">
+      </div>
+
+      <div class="field" id="field-company">
+        <label id="lbl-in-company">施工者・会社名</label>
+        <input type="text" id="edit-company" oninput="onEditBoard('company', this.value)" placeholder="例: 株式会社〇〇">
+      </div>
+    </div>
+  </div>
+
+  <!-- 下部固定ボタン：カメラへ進む -->
+  <div class="bottom-action-bar">
+    <button class="btn-primary-full" onclick="goToCamera()">📷 この黒板でカメラ撮影へ</button>
   </div>
 </div>
 
-<!-- 写真編集モーダル -->
-<div class="modal-backdrop" id="edit-modal">
-  <div class="modal-box">
-    <div class="modal-header">
-      <div class="modal-title">✏️ 写真情報・黒板データの編集</div>
-      <button class="close-btn" onclick="closeModal('edit-modal')">✕</button>
+<!-- 黒板テンプレート選択シート（10種類） -->
+<div class="sheet" id="template-sheet" onclick="closeSheet('template-sheet')">
+  <div class="sheet-body" onclick="event.stopPropagation()">
+    <div class="sheet-head">
+      <strong style="font-size:16px;">🎨 黒板テンプレートを選択（全10種）</strong>
+      <button class="pill-btn" onclick="closeSheet('template-sheet')">閉じる</button>
     </div>
-    <input type="hidden" id="edit-photo-id">
-
-    <div class="form-group">
-      <label class="form-label">業務名・工種</label>
-      <input type="text" class="form-input" id="edit-work">
-    </div>
-    <div class="form-group">
-      <label class="form-label">測点・点番号</label>
-      <input type="text" class="form-input" id="edit-point">
-    </div>
-    <div class="form-group">
-      <label class="form-label">遠景 / 近景</label>
-      <input type="text" class="form-input" id="edit-dist">
-    </div>
-    <div class="form-group">
-      <label class="form-label">作業状況</label>
-      <input type="text" class="form-input" id="edit-status">
-    </div>
-    <div class="form-group">
-      <label class="form-label">備考・メモ</label>
-      <input type="text" class="form-input" id="edit-memo">
-    </div>
-    <div class="form-group">
-      <label class="form-label">撮影日</label>
-      <input type="text" class="form-input" id="edit-date">
-    </div>
-    <button class="btn-main btn-camera" style="width:100%; max-width:none;" onclick="savePhotoEdit()">変更を保存する</button>
+    <div class="tpl-grid" id="template-grid"></div>
   </div>
 </div>
 
-<!-- PC移行・バックアップモーダル -->
-<div class="modal-backdrop" id="backup-modal">
-  <div class="modal-box">
-    <div class="modal-header">
-      <div class="modal-title">💾 パソコン移行・データバックアップ</div>
-      <button class="close-btn" onclick="closeModal('backup-modal')">✕</button>
-    </div>
-    <p style="font-size:13px; color:#475569; line-height:1.6; margin-top:0;">
-      スマホで撮影した写真と黒板データを1つのファイルに書き出し、パソコンのブラウザで読み込むことで、<strong>パソコンの大画面での編集や台帳印刷（PDF保存）</strong>ができます。
-    </p>
+<!-- =========================
+     画面3：カメラ撮影画面
+========================= -->
+<div id="camera-screen">
+  <div class="app-header">
+    <button class="pill-btn" onclick="backToBoardEdit()">← 黒板編集へ</button>
+    <span style="font-size:12px; color:#cbd5e1; font-weight:700;">黒板は指で移動できます</span>
+    <button class="pill-btn" onclick="flipCamera()">🔄 反転</button>
+  </div>
 
-    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
-      <div style="font-weight:800; font-size:14px; margin-bottom:6px;">1. スマホ → パソコンへ送る</div>
-      <div style="font-size:12px; color:#64748b; margin-bottom:10px;">
-        全現場の写真・黒板データ・登録した選択肢をまとめてファイルに保存します。保存後、AirDrop・LINE・メール・Googleドライブ等でパソコンへ送ってください。
+  <div class="viewport" id="viewport">
+    <video id="video" autoplay playsinline muted></video>
+
+    <div id="cam-board">
+      <table id="cam-board-table"></table>
+    </div>
+  </div>
+
+  <div class="cam-bottom-bar">
+    <div class="thumb-btn" onclick="openGallerySheet()" id="thumb-btn">
+      <span>写真 0</span>
+    </div>
+    <button class="shutter" onclick="takePhoto()" aria-label="シャッター"></button>
+    <button class="pill-btn accent" onclick="backToBoardEdit()">✏️ 文字変更</button>
+  </div>
+</div>
+
+<!-- 撮影済み一覧シート -->
+<div class="sheet" id="gallery-sheet" onclick="closeSheet('gallery-sheet')">
+  <div class="sheet-body" onclick="event.stopPropagation()">
+    <div class="sheet-head">
+      <strong id="gallery-title">📷 この工事の写真 (0枚)</strong>
+      <div style="display:flex; gap:6px;">
+        <button class="pill-btn accent" onclick="downloadAllPhotos()">⬇️ すべて保存</button>
+        <button class="pill-btn" onclick="closeSheet('gallery-sheet')">閉じる</button>
       </div>
-      <button class="btn-main btn-camera" style="width:100%; max-width:none; font-size:14px;" onclick="exportBackupData()">📤 データを書き出す（PCへ送る）</button>
     </div>
-
-    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
-      <div style="font-weight:800; font-size:14px; margin-bottom:6px;">2. パソコン側で読み込む（復元）</div>
-      <div style="font-size:12px; color:#64748b; margin-bottom:10px;">
-        書き出したバックアップファイル（<code>.json</code>）を選択すると、写真と台帳データが復元されます。
-      </div>
-      <input type="file" id="restore-file-input" accept=".json,application/json" style="display:none" onchange="importBackupData(event)">
-      <button class="btn-main btn-album" style="width:100%; max-width:none; font-size:14px;" onclick="document.getElementById('restore-file-input').click()">📥 データを読み込む（復元）</button>
-    </div>
+    <div class="gallery-grid" id="gallery-grid"></div>
   </div>
 </div>
-
-<!-- 拡大プレビューモーダル -->
-<div class="modal-backdrop" id="lightbox-modal" onclick="closeModal('lightbox-modal')">
-  <div style="max-width:95vw; max-height:90vh; text-align:center;" onclick="event.stopPropagation()">
-    <img id="lightbox-img" src="" style="max-width:100%; max-height:80vh; border-radius:8px; border:2px solid #fff;">
-    <div style="margin-top:10px;">
-      <button class="btn-header" onclick="closeModal('lightbox-modal')">✕ 閉じる</button>
-    </div>
-  </div>
-</div>
-
-<!-- 印刷用台帳コンテナ -->
-<div id="print-ledger"></div>
 
 <script>
-  const DB_NAME = 'GenbaPhotoDB_v2';
-  const DB_VERSION = 1;
-  let db = null;
-
-  const DEFAULT_OPTIONS = {
-    work: ['基準点測量', '水準測量', '地形測量', '境界確定測量', '路線測量', '現況測量', 'GNSS測量'],
-    point: ['No.1', 'No.2', 'T.1', 'B.M.1', 'KBM-1', '単点1', '境界点1'],
-    dist: ['遠景', '近景', '全景', '拡大'],
-    status: ['選点・設置状況', '観測状況', '標尺設置状況', '埋標・杭打設', '施工前', '施工中', '完了']
-  };
-
-  let appState = {
-    sites: [
-      { id: 'site_default', name: '〇〇地区 測量業務', company: '〇〇測量設計株式会社' }
-    ],
-    currentSiteId: 'site_default',
-    options: JSON.parse(JSON.stringify(DEFAULT_OPTIONS)),
-    board: {
-      work: '基準点測量',
-      point: 'No.1',
-      dist: '遠景',
-      status: '観測状況',
-      memo: '',
-      showBoard: true,
-      boardX: 14,
-      boardY: null
+  /* =========================
+     4色の背景色テーマ（緑・白・黒・黄色）
+  ========================= */
+  const COLOR_THEMES = {
+    green: {
+      label: '緑',
+      bg: '#14432a',
+      border: '#d97706',
+      line: 'rgba(255,255,255,0.75)',
+      lblBg: 'rgba(0,0,0,0.22)',
+      lblColor: '#fde68a',
+      textColor: '#ffffff'
+    },
+    white: {
+      label: '白',
+      bg: '#ffffff',
+      border: '#1e293b',
+      line: '#334155',
+      lblBg: '#e2e8f0',
+      lblColor: '#0f172a',
+      textColor: '#0f172a'
+    },
+    black: {
+      label: '黒',
+      bg: '#111827',
+      border: '#ffffff',
+      line: 'rgba(255,255,255,0.8)',
+      lblBg: 'rgba(255,255,255,0.1)',
+      lblColor: '#facc15',
+      textColor: '#ffffff'
+    },
+    yellow: {
+      label: '黄色',
+      bg: '#facc15',
+      border: '#1e293b',
+      line: '#1e293b',
+      lblBg: 'rgba(0,0,0,0.08)',
+      lblColor: '#0f172a',
+      textColor: '#0f172a'
     }
   };
 
-  let photos = [];
-  let currentFilter = 'ALL';
-  let videoStream = null;
+  /* =========================
+     10種類の黒板テンプレート定義
+  ========================= */
+  const BOARD_TEMPLATES = [
+    {
+      id: 'green_std',
+      name: '1. 標準グリーン（定番）',
+      desc: '深緑＋オレンジ枠の定番工事黒板',
+      defaultColor: 'green',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '工事名' },
+        { key: 'work', label: '工種・内容' },
+        { key: 'place', label: '測点・場所' },
+        { key: 'memo', label: '備考・メモ' },
+        { key: 'date', label: '撮影日' },
+        { key: 'company', label: '施工者' }
+      ]
+    },
+    {
+      id: 'black_classic',
+      name: '2. シンプルブラック',
+      desc: '黒背景に白線の視認性重視モデル',
+      defaultColor: 'black',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '工事名' },
+        { key: 'work', label: '内容' },
+        { key: 'place', label: '場所' },
+        { key: 'memo', label: '備考' },
+        { key: 'date', label: '撮影日' },
+        { key: 'company', label: '施工者' }
+      ]
+    },
+    {
+      id: 'white_board',
+      name: '3. ホワイトボード（白基調）',
+      desc: '白背景・黒文字で明るい場所でも見やすい',
+      defaultColor: 'white',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '案件名' },
+        { key: 'work', label: '作業内容' },
+        { key: 'place', label: '箇所' },
+        { key: 'memo', label: 'メモ' },
+        { key: 'date', label: '日付' },
+        { key: 'company', label: '担当' }
+      ]
+    },
+    {
+      id: 'survey_pro',
+      name: '4. 測量・基準点特化',
+      desc: '業務名・測点・観測状況向けの測量黒板',
+      defaultColor: 'green',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '業務名' },
+        { key: 'work', label: '測量種別' },
+        { key: 'place', label: '測点番号' },
+        { key: 'memo', label: '遠近・状況' },
+        { key: 'date', label: '観測日' },
+        { key: 'company', label: '測量業者' }
+      ]
+    },
+    {
+      id: 'before_after',
+      name: '5. 施工前後（ビフォーアフター）',
+      desc: '着工前・施工中・完了の比較記録向け',
+      defaultColor: 'green',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '工事名' },
+        { key: 'memo', label: '撮影区分' },
+        { key: 'work', label: '工種' },
+        { key: 'place', label: '施工箇所' },
+        { key: 'date', label: '撮影日' }
+      ]
+    },
+    {
+      id: 'measure_red',
+      name: '6. 寸法・検測用（注意強調）',
+      desc: '配筋・出来形・寸法確認が目立つ構成',
+      defaultColor: 'yellow',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '工事名' },
+        { key: 'work', label: '検測項目' },
+        { key: 'place', label: '測点' },
+        { key: 'memo', label: '設計/実測' },
+        { key: 'date', label: '検測日' },
+        { key: 'company', label: '立会/施工' }
+      ]
+    },
+    {
+      id: 'compact_3',
+      name: '7. コンパクト3行（最小限）',
+      desc: '工事名・内容・場所の3行だけでスッキリ',
+      defaultColor: 'green',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '工事名' },
+        { key: 'work', label: '内容' },
+        { key: 'place', label: '場所' }
+      ]
+    },
+    {
+      id: 'safety_patrol',
+      name: '8. 安全・点検パトロール',
+      desc: '点検箇所・状況・是正記録向け',
+      defaultColor: 'yellow',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '現場名' },
+        { key: 'place', label: '点検箇所' },
+        { key: 'work', label: '点検項目' },
+        { key: 'memo', label: '結果・指示' },
+        { key: 'date', label: '点検日' },
+        { key: 'company', label: '点検者' }
+      ]
+    },
+    {
+      id: 'detail_7',
+      name: '9. 社内報告・詳細版',
+      desc: '案件・項目・詳細メモを整理した報告書向け',
+      defaultColor: 'white',
+      bgAlpha: 1,
+      rows: [
+        { key: 'project', label: '案件名' },
+        { key: 'work', label: '項目' },
+        { key: 'place', label: '場所' },
+        { key: 'memo', label: '詳細メモ' },
+        { key: 'date', label: '撮影日' },
+        { key: 'company', label: '会社名' }
+      ]
+    },
+    {
+      id: 'translucent_dark',
+      name: '10. 半透明（風景透過）',
+      desc: '背景が透けるため現場の被写体を隠さない',
+      defaultColor: 'black',
+      bgAlpha: 0.72,
+      rows: [
+        { key: 'project', label: '工事名' },
+        { key: 'work', label: '内容' },
+        { key: 'place', label: '場所' },
+        { key: 'memo', label: '備考' },
+        { key: 'date', label: '日付' }
+      ]
+    }
+  ];
+
+  const PRESETS = {
+    work: ['現況確認', '基準点測量', '境界確認', '着工前', '施工中', '完了確認'],
+    place: ['No.1', 'No.2', 'No.3', '境界点1', '東側', '西側', '南側', '北側'],
+    memo: ['遠景', '近景', '全景', '寸法確認', '異常なし']
+  };
+
+  let projects = [];
+  let sortMode = 'updated';
+  let activeProjectId = null;
+
+  let db = null;
+  let currentPhotos = [];
+  let stream = null;
   let facingMode = 'environment';
 
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.style.display = 'block';
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.style.display = 'none', 2000);
   }
 
-  function loadState() {
-    try {
-      const saved = localStorage.getItem('genba_photo_state_v2');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.sites && parsed.sites.length) appState.sites = parsed.sites;
-        if (parsed.currentSiteId) appState.currentSiteId = parsed.currentSiteId;
-        if (parsed.options) appState.options = { ...DEFAULT_OPTIONS, ...parsed.options };
-        if (parsed.board) appState.board = { ...appState.board, ...parsed.board };
-      }
-    } catch (e) { console.error(e); }
-  }
-
-  function saveState() {
-    localStorage.setItem('genba_photo_state_v2', JSON.stringify(appState));
-  }
-
-  function getCurrentSite() {
-    return appState.sites.find(s => s.id === appState.currentSiteId) || appState.sites[0];
-  }
-
-  function initDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = (e) => {
-        const database = e.target.result;
-        if (!database.objectStoreNames.contains('photos')) {
-          database.createObjectStore('photos', { keyPath: 'id' });
-        }
-      };
-      req.onsuccess = (e) => {
-        db = e.target.result;
-        resolve(db);
-      };
-      req.onerror = (e) => reject(e);
-    });
-  }
-
-  function getAllPhotosFromDB() {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('photos', 'readonly');
-      const store = tx.objectStore('photos');
-      const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  function savePhotoToDB(photoObj) {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('photos', 'readwrite');
-      const store = tx.objectStore('photos');
-      const req = store.put(photoObj);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  function deletePhotoFromDB(id) {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('photos', 'readwrite');
-      const store = tx.objectStore('photos');
-      const req = store.delete(id);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  function getTodayString() {
+  function todayStr() {
     const d = new Date();
+    return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatDateTime(ts) {
+    const d = new Date(ts);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
-    return `${y}/${m}/${day}`;
-  }
-
-  function updateHeaderSite() {
-    const site = getCurrentSite();
-    document.getElementById('current-site-btn').textContent = `📁 ${site.name}`;
-  }
-
-  function setFilter(filter) {
-    currentFilter = filter;
-    document.querySelectorAll('.filter-chip').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.filter === filter);
-    });
-    renderPhotos();
-  }
-
-  function renderPhotos() {
-    const sitePhotos = photos
-      .filter(p => (p.siteId || 'site_default') === appState.currentSiteId)
-      .sort((a, b) => b.createdAt - a.createdAt);
-
-    const allChip = document.querySelector('.filter-chip[data-filter="ALL"]');
-    if (allChip) allChip.textContent = `すべて (${sitePhotos.length})`;
-
-    const filtered = currentFilter === 'ALL'
-      ? sitePhotos
-      : sitePhotos.filter(p => p.dist === currentFilter || p.status === currentFilter);
-
-    const container = document.getElementById('photo-container');
-    if (filtered.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-icon">📷</div>
-          <div style="font-weight:800; font-size:15px; margin-bottom:6px;">この現場の写真がまだありません</div>
-          <div style="font-size:12px; color:#64748b; line-height:1.6;">
-            下の「カメラで撮影」から電子小黒板付きで撮影するか、<br>
-            「アルバム」から既存の写真を取り込んで台帳を作成できます。
-          </div>
-        </div>
-      `;
-      return;
-    }
-
-    container.innerHTML = `<div class="photo-grid">${filtered.map(p => `
-      <div class="photo-card">
-        <div class="photo-thumb-wrap" onclick="openLightbox('${p.id}')">
-          <img src="${p.dataUrl}" alt="現場写真">
-          <span class="photo-badge">${escapeHtml(p.dist || '')} / ${escapeHtml(p.status || '')}</span>
-        </div>
-        <div class="photo-info">
-          <div class="photo-title">${escapeHtml(p.work || '')}（測点: ${escapeHtml(p.point || '-')}）</div>
-          <div class="photo-meta">
-            撮影日: ${escapeHtml(p.date || '')}<br>
-            備考: ${escapeHtml(p.memo || 'なし')}
-          </div>
-        </div>
-        <div class="photo-actions">
-          <button onclick="openEditModal('${p.id}')">✏️ 編集</button>
-          <button onclick="downloadSinglePhoto('${p.id}')">⬇️ 保存</button>
-          <button class="danger" onclick="deletePhoto('${p.id}')">🗑️ 削除</button>
-        </div>
-      </div>
-    `).join('')}</div>`;
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${y}/${m}/${day} ${hh}:${mm}`;
   }
 
   function escapeHtml(str) {
@@ -1032,548 +1125,643 @@
     }[s]));
   }
 
-  /* 現場管理 */
-  function openSiteModal() {
-    const list = document.getElementById('site-list');
-    list.innerHTML = appState.sites.map(site => {
-      const count = photos.filter(p => (p.siteId || 'site_default') === site.id).length;
-      const isActive = site.id === appState.currentSiteId;
-      return `
-        <div class="site-item ${isActive ? 'active' : ''}" onclick="switchSite('${site.id}')">
-          <div>
-            <div style="font-weight:800; font-size:14px;">${isActive ? '✅ ' : ''}${escapeHtml(site.name)}</div>
-            <div style="font-size:12px; color:#64748b;">${escapeHtml(site.company || '')} ・ 写真 ${count}枚</div>
-          </div>
-          ${appState.sites.length > 1 ? `<button class="close-btn" onclick="event.stopPropagation(); deleteSite('${site.id}')">🗑️</button>` : ''}
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function getTemplateById(id) {
+    return BOARD_TEMPLATES.find(t => t.id === id) || BOARD_TEMPLATES[0];
+  }
+
+  function getEffectiveStyle(p) {
+    const tpl = getTemplateById(p.board.templateId);
+    const colorKey = p.board.color || tpl.defaultColor || 'green';
+    const theme = COLOR_THEMES[colorKey] || COLOR_THEMES.green;
+    return {
+      tpl,
+      colorKey,
+      theme,
+      bgAlpha: tpl.bgAlpha ?? 1
+    };
+  }
+
+  /* =========================
+     IndexedDB（写真保存用）
+  ========================= */
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('SimpleKokubanDB_v1', 1);
+      req.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains('photos')) {
+          const store = database.createObjectStore('photos', { keyPath: 'id' });
+          store.createIndex('projectId', 'projectId', { unique: false });
+        }
+      };
+      req.onsuccess = (e) => { db = e.target.result; resolve(); };
+      req.onerror = (e) => reject(e);
+    });
+  }
+
+  function getPhotosByProject(projectId) {
+    return new Promise((resolve) => {
+      const tx = db.transaction('photos', 'readonly');
+      const store = tx.objectStore('photos');
+      const idx = store.index('projectId');
+      const req = idx.getAll(projectId);
+      req.onsuccess = () => {
+        const list = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+        resolve(list);
+      };
+    });
+  }
+
+  function savePhotoDB(photo) {
+    return new Promise((resolve) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put(photo).onsuccess = () => resolve();
+    });
+  }
+
+  function deletePhotoDB(id) {
+    return new Promise((resolve) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(id).onsuccess = () => resolve();
+    });
+  }
+
+  function deletePhotosByProjectDB(projectId) {
+    return new Promise((resolve) => {
+      const tx = db.transaction('photos', 'readwrite');
+      const store = tx.objectStore('photos');
+      const idx = store.index('projectId');
+      const req = idx.getAllKeys(projectId);
+      req.onsuccess = () => {
+        (req.result || []).forEach(k => store.delete(k));
+        resolve();
+      };
+    });
+  }
+
+  /* =========================
+     画面1：工事一覧の管理
+  ========================= */
+  function loadProjects() {
+    try {
+      const raw = localStorage.getItem('simple_kokuban_projects_v1');
+      if (raw) {
+        projects = JSON.parse(raw);
+      } else {
+        const now = Date.now();
+        projects = [{
+          id: 'proj_' + now,
+          name: 'サンプル工事（〇〇現場）',
+          createdAt: now,
+          updatedAt: now,
+          photoCount: 0,
+          board: {
+            templateId: 'green_std',
+            color: 'green',
+            work: '現況確認',
+            place: 'No.1',
+            memo: '遠景',
+            date: todayStr(),
+            company: ''
+          }
+        }];
+        saveProjects();
+      }
+      const savedSort = localStorage.getItem('simple_kokuban_sort_v1');
+      if (savedSort) {
+        sortMode = savedSort;
+        document.getElementById('sort-select').value = sortMode;
+      }
+    } catch (e) { console.error(e); }
+  }
+
+  function saveProjects() {
+    localStorage.setItem('simple_kokuban_projects_v1', JSON.stringify(projects));
+  }
+
+  function changeSort(mode) {
+    sortMode = mode;
+    localStorage.setItem('simple_kokuban_sort_v1', mode);
+    renderProjectList();
+  }
+
+  function renderProjectList() {
+    const sorted = [...projects];
+    if (sortMode === 'updated') {
+      sorted.sort((a, b) => b.updatedAt - a.updatedAt);
+    } else if (sortMode === 'created') {
+      sorted.sort((a, b) => b.createdAt - a.createdAt);
+    } else if (sortMode === 'name') {
+      sorted.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    }
+
+    const container = document.getElementById('project-list');
+    if (sorted.length === 0) {
+      container.innerHTML = `
+        <div class="empty-box">
+          工事がまだ登録されていません。<br>
+          右下の「＋ 新しい工事」ボタンから追加してください。
         </div>
       `;
-    }).join('');
-    document.getElementById('site-modal').style.display = 'flex';
-  }
-
-  function createSite() {
-    const name = document.getElementById('new-site-name').value.trim();
-    const company = document.getElementById('new-site-company').value.trim() || '〇〇測量設計株式会社';
-    if (!name) {
-      showToast('現場名を入力してください');
       return;
     }
-    const newSite = { id: 'site_' + Date.now(), name, company };
-    appState.sites.push(newSite);
-    appState.currentSiteId = newSite.id;
-    saveState();
-    document.getElementById('new-site-name').value = '';
-    document.getElementById('new-site-company').value = '';
-    updateHeaderSite();
-    renderPhotos();
-    closeModal('site-modal');
-    showToast(`現場「${name}」を作成しました`);
+
+    container.innerHTML = sorted.map(p => `
+      <div class="project-card" onclick="openProject('${p.id}')">
+        <div class="project-info">
+          <div class="project-updated">最終更新: ${formatDateTime(p.updatedAt)}</div>
+          <div class="project-name">${escapeHtml(p.name)}</div>
+          <div class="project-sub">登録日時: ${formatDateTime(p.createdAt)} ／ 写真 ${p.photoCount || 0}枚</div>
+        </div>
+        <button class="project-del-btn" onclick="event.stopPropagation(); deleteProject('${p.id}')">削除</button>
+      </div>
+    `).join('');
   }
 
-  function switchSite(siteId) {
-    appState.currentSiteId = siteId;
-    saveState();
-    updateHeaderSite();
-    renderPhotos();
-    closeModal('site-modal');
-    showToast('現場を切り替えました');
-  }
-
-  function deleteSite(siteId) {
-    if (!confirm('この現場を削除しますか？（写真データも非表示になります）')) return;
-    appState.sites = appState.sites.filter(s => s.id !== siteId);
-    if (appState.currentSiteId === siteId) {
-      appState.currentSiteId = appState.sites[0].id;
-    }
-    saveState();
-    updateHeaderSite();
-    renderPhotos();
-    openSiteModal();
-  }
-
-  /* カメラ＆電子小黒板 */
-  async function openCamera() {
-    const modal = document.getElementById('camera-modal');
-    modal.style.display = 'flex';
-    updateLiveBoardUI();
-    renderCamChips();
-    await startVideoStream();
-  }
-
-  async function startVideoStream() {
-    if (videoStream) {
-      videoStream.getTracks().forEach(t => t.stop());
-    }
-    try {
-      videoStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
-        audio: false
-      });
-      const video = document.getElementById('camera-video');
-      video.srcObject = videoStream;
-    } catch (err) {
-      alert('カメラの起動が許可されませんでした。ブラウザのカメラ設定をご確認ください。');
-      closeCamera();
-    }
-  }
-
-  function switchCamera() {
-    facingMode = facingMode === 'environment' ? 'user' : 'environment';
-    startVideoStream();
-  }
-
-  function closeCamera() {
-    if (videoStream) {
-      videoStream.getTracks().forEach(t => t.stop());
-      videoStream = null;
-    }
-    document.getElementById('camera-modal').style.display = 'none';
-    toggleCamDrawer(false);
-  }
-
-  function toggleBoardVisible() {
-    appState.board.showBoard = !appState.board.showBoard;
-    saveState();
-    updateLiveBoardUI();
-  }
-
-  function toggleCamDrawer(show) {
-    document.getElementById('cam-drawer').style.display = show ? 'block' : 'none';
-    if (show) {
-      document.getElementById('cam-input-memo').value = appState.board.memo || '';
-      renderCamChips();
-    }
-  }
-
-  function updateBoardField(field, value) {
-    appState.board[field] = value;
-    saveState();
-    updateLiveBoardUI();
-    renderCamChips();
-  }
-
-  function updateLiveBoardUI() {
-    const site = getCurrentSite();
-    const boardEl = document.getElementById('live-board');
-    boardEl.style.display = appState.board.showBoard ? 'block' : 'none';
-    document.getElementById('toggle-board-btn').textContent = `黒板: ${appState.board.showBoard ? 'ON' : 'OFF'}`;
-
-    document.getElementById('lb-project').textContent = site.name;
-    document.getElementById('lb-work').textContent = appState.board.work;
-    document.getElementById('lb-point').textContent = appState.board.point;
-    document.getElementById('lb-dist-status').textContent = `${appState.board.dist} ／ ${appState.board.status}`;
-    document.getElementById('lb-memo').textContent = appState.board.memo || ' ';
-    document.getElementById('lb-date').textContent = getTodayString();
-    document.getElementById('lb-company').textContent = site.company;
-  }
-
-  function renderCamChips() {
-    ['work', 'point', 'dist', 'status'].forEach(key => {
-      const container = document.getElementById(`cam-chips-${key}`);
-      const list = appState.options[key] || [];
-      container.innerHTML = list.map(val => {
-        const selected = appState.board[key] === val ? 'selected' : '';
-        return `
-          <span class="opt-chip ${selected}" onclick="updateBoardField('${key}', '${escapeHtml(val)}')">
-            ${escapeHtml(val)}
-            <span class="del-opt" onclick="event.stopPropagation(); removeCustomOption('${key}', '${escapeHtml(val)}')">×</span>
-          </span>
-        `;
-      }).join('');
-    });
-  }
-
-  function addCustomOption(key, inputId) {
-    const input = document.getElementById(inputId);
-    const val = input.value.trim();
-    if (!val) return;
-    if (!appState.options[key].includes(val)) {
-      appState.options[key].push(val);
-    }
-    appState.board[key] = val;
-    input.value = '';
-    saveState();
-    updateLiveBoardUI();
-    renderCamChips();
-    showToast(`「${val}」を追加しました`);
-  }
-
-  function removeCustomOption(key, val) {
-    if (appState.options[key].length <= 1) {
-      showToast('最低1つは選択肢が必要です');
-      return;
-    }
-    appState.options[key] = appState.options[key].filter(item => item !== val);
-    if (appState.board[key] === val) {
-      appState.board[key] = appState.options[key][0];
-    }
-    saveState();
-    updateLiveBoardUI();
-    renderCamChips();
-  }
-
-  /* 黒板ドラッグ移動 */
-  (function initBoardDrag() {
-    const board = document.getElementById('live-board');
-    const viewport = document.getElementById('cam-viewport');
-    let isDragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
-
-    const onStart = (clientX, clientY) => {
-      isDragging = true;
-      const rect = board.getBoundingClientRect();
-      const vpRect = viewport.getBoundingClientRect();
-      origLeft = rect.left - vpRect.left;
-      origTop = rect.top - vpRect.top;
-      board.style.bottom = 'auto';
-      board.style.left = origLeft + 'px';
-      board.style.top = origTop + 'px';
-      startX = clientX;
-      startY = clientY;
-    };
-
-    const onMove = (clientX, clientY) => {
-      if (!isDragging) return;
-      const vpRect = viewport.getBoundingClientRect();
-      const rect = board.getBoundingClientRect();
-      let newLeft = origLeft + (clientX - startX);
-      let newTop = origTop + (clientY - startY);
-      newLeft = Math.max(4, Math.min(vpRect.width - rect.width - 4, newLeft));
-      newTop = Math.max(4, Math.min(vpRect.height - rect.height - 4, newTop));
-      board.style.left = newLeft + 'px';
-      board.style.top = newTop + 'px';
-    };
-
-    const onEnd = () => { isDragging = false; };
-
-    board.addEventListener('touchstart', e => onStart(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-    window.addEventListener('touchmove', e => { if (isDragging) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    window.addEventListener('touchend', onEnd);
-
-    board.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
-    window.addEventListener('mousemove', e => { if (isDragging) onMove(e.clientX, e.clientY); });
-    window.addEventListener('mouseup', onEnd);
-  })();
-
-  /* 撮影＆黒板焼き込み合成 */
-  async function capturePhoto() {
-    const video = document.getElementById('camera-video');
-    if (!video.videoWidth) return;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const ctx = canvas.getContext('2d');
-
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    if (appState.board.showBoard) {
-      drawBlackboardOnCanvas(ctx, canvas.width, canvas.height);
-    }
-
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-    const site = getCurrentSite();
-    const photoObj = {
-      id: 'photo_' + Date.now(),
-      siteId: site.id,
-      project: site.name,
-      company: site.company,
-      work: appState.board.work,
-      point: appState.board.point,
-      dist: appState.board.dist,
-      status: appState.board.status,
-      memo: appState.board.memo,
-      date: getTodayString(),
-      dataUrl,
-      createdAt: Date.now()
-    };
-
-    await savePhotoToDB(photoObj);
-    photos.push(photoObj);
-    renderPhotos();
-    showToast('📸 撮影・保存しました！');
-  }
-
-  function drawBlackboardOnCanvas(ctx, cw, ch) {
-    const viewport = document.getElementById('cam-viewport');
-    const board = document.getElementById('live-board');
-    const vpRect = viewport.getBoundingClientRect();
-    const bRect = board.getBoundingClientRect();
-
-    const ratioX = (bRect.left - vpRect.left) / vpRect.width;
-    const ratioY = (bRect.top - vpRect.top) / vpRect.height;
-    const ratioW = bRect.width / vpRect.width;
-    const ratioH = bRect.height / vpRect.height;
-
-    const bx = Math.max(10, ratioX * cw);
-    const by = Math.max(10, ratioY * ch);
-    const bw = Math.max(260, ratioW * cw);
-    const bh = Math.max(180, ratioH * ch);
-
-    ctx.save();
-    ctx.fillStyle = '#14432a';
-    ctx.fillRect(bx, by, bw, bh);
-    ctx.lineWidth = Math.max(4, bw * 0.015);
-    ctx.strokeStyle = '#d97706';
-    ctx.strokeRect(bx, by, bw, bh);
-
-    const site = getCurrentSite();
-    const rows = [
-      ['工事名', site.name],
-      ['業務・工種', appState.board.work],
-      ['測点・箇所', appState.board.point],
-      ['区分・状況', `${appState.board.dist} ／ ${appState.board.status}`],
-      ['備考・メモ', appState.board.memo || ''],
-      ['撮影日', getTodayString()],
-      ['施工者', site.company]
-    ];
-
-    const rowH = bh / rows.length;
-    const labelW = bw * 0.26;
-    const fontSize = Math.max(13, Math.floor(rowH * 0.46));
-
-    ctx.font = `bold ${fontSize}px sans-serif`;
-    ctx.textBaseline = 'middle';
-
-    rows.forEach((r, idx) => {
-      const ry = by + idx * rowH;
-      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(bx, ry, bw, rowH);
-      ctx.beginPath();
-      ctx.moveTo(bx + labelW, ry);
-      ctx.lineTo(bx + labelW, ry + rowH);
-      ctx.stroke();
-
-      ctx.fillStyle = '#fde68a';
-      ctx.fillText(r[0], bx + 8, ry + rowH / 2, labelW - 14);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(r[1], bx + labelW + 10, ry + rowH / 2, bw - labelW - 18);
-    });
-
-    ctx.restore();
-  }
-
-  /* アルバム取り込み */
-  function triggerGallery() {
-    document.getElementById('album-input').click();
-  }
-
-  async function handleAlbumFiles(event) {
-    const files = Array.from(event.target.files || []);
-    if (!files.length) return;
-    const site = getCurrentSite();
-
-    for (const file of files) {
-      const dataUrl = await resizeImageFile(file, 1600);
-      const photoObj = {
-        id: 'photo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        siteId: site.id,
-        project: site.name,
-        company: site.company,
-        work: appState.board.work,
-        point: appState.board.point,
-        dist: appState.board.dist,
-        status: appState.board.status,
-        memo: appState.board.memo,
-        date: getTodayString(),
-        dataUrl,
-        createdAt: Date.now()
-      };
-      await savePhotoToDB(photoObj);
-      photos.push(photoObj);
-    }
-    event.target.value = '';
-    renderPhotos();
-    showToast(`${files.length}枚の写真を取り込みました`);
-  }
-
-  function resizeImageFile(file, maxSize) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          let w = img.width, h = img.height;
-          if (w > maxSize || h > maxSize) {
-            if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
-            else { w = Math.round(w * maxSize / h); h = maxSize; }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', 0.85));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  /* 写真編集・削除・個別保存 */
-  function openEditModal(id) {
-    const p = photos.find(item => item.id === id);
-    if (!p) return;
-    document.getElementById('edit-photo-id').value = p.id;
-    document.getElementById('edit-work').value = p.work || '';
-    document.getElementById('edit-point').value = p.point || '';
-    document.getElementById('edit-dist').value = p.dist || '';
-    document.getElementById('edit-status').value = p.status || '';
-    document.getElementById('edit-memo').value = p.memo || '';
-    document.getElementById('edit-date').value = p.date || '';
-    document.getElementById('edit-modal').style.display = 'flex';
-  }
-
-  async function savePhotoEdit() {
-    const id = document.getElementById('edit-photo-id').value;
-    const p = photos.find(item => item.id === id);
-    if (!p) return;
-    p.work = document.getElementById('edit-work').value.trim();
-    p.point = document.getElementById('edit-point').value.trim();
-    p.dist = document.getElementById('edit-dist').value.trim();
-    p.status = document.getElementById('edit-status').value.trim();
-    p.memo = document.getElementById('edit-memo').value.trim();
-    p.date = document.getElementById('edit-date').value.trim();
-    await savePhotoToDB(p);
-    renderPhotos();
-    closeModal('edit-modal');
-    showToast('変更を保存しました');
-  }
-
-  async function deletePhoto(id) {
-    if (!confirm('この写真を削除しますか？')) return;
-    await deletePhotoFromDB(id);
-    photos = photos.filter(p => p.id !== id);
-    renderPhotos();
-    showToast('削除しました');
-  }
-
-  function downloadSinglePhoto(id) {
-    const p = photos.find(item => item.id === id);
-    if (!p) return;
-    const a = document.createElement('a');
-    a.href = p.dataUrl;
-    const safeName = `${(p.date || '').replace(/\//g, '')}_${p.point || 'photo'}_${p.dist || ''}.jpg`;
-    a.download = safeName;
-    a.click();
-  }
-
-  function openLightbox(id) {
-    const p = photos.find(item => item.id === id);
-    if (!p) return;
-    document.getElementById('lightbox-img').src = p.dataUrl;
-    document.getElementById('lightbox-modal').style.display = 'flex';
+  function openNewProjectModal() {
+    document.getElementById('new-project-name').value = '';
+    document.getElementById('new-project-modal').style.display = 'flex';
+    setTimeout(() => document.getElementById('new-project-name').focus(), 100);
   }
 
   function closeModal(id) {
     document.getElementById(id).style.display = 'none';
   }
 
-  /* PC移行・バックアップ書き出し＆復元 */
-  function openBackupModal() {
-    document.getElementById('backup-modal').style.display = 'flex';
-  }
-
-  function exportBackupData() {
-    const backupPayload = {
-      version: 2,
-      exportedAt: new Date().toISOString(),
-      appState,
-      photos
-    };
-    const jsonStr = JSON.stringify(backupPayload);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const dateTag = getTodayString().replace(/\//g, '');
-    a.href = url;
-    a.download = `genba_backup_${dateTag}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('バックアップファイルを書き出しました');
-  }
-
-  function importBackupData(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const data = JSON.parse(e.target.result);
-        if (!data.photos || !Array.isArray(data.photos)) {
-          alert('有効なバックアップファイルではありません。');
-          return;
-        }
-        if (data.appState) {
-          appState = { ...appState, ...data.appState };
-          saveState();
-        }
-        for (const p of data.photos) {
-          await savePhotoToDB(p);
-        }
-        photos = await getAllPhotosFromDB();
-        updateHeaderSite();
-        renderPhotos();
-        closeModal('backup-modal');
-        showToast(`${data.photos.length}枚のデータを復元しました！`);
-      } catch (err) {
-        alert('ファイルの読み込みに失敗しました。');
-      }
-    };
-    reader.readAsText(file);
-    event.target.value = '';
-  }
-
-  /* 台帳印刷・PDF出力 */
-  function printLedger() {
-    const site = getCurrentSite();
-    const sitePhotos = photos
-      .filter(p => (p.siteId || 'site_default') === appState.currentSiteId)
-      .sort((a, b) => a.createdAt - b.createdAt);
-
-    if (sitePhotos.length === 0) {
-      showToast('印刷する写真がありません');
+  function createProject() {
+    const input = document.getElementById('new-project-name');
+    const name = input.value.trim();
+    if (!name) {
+      toast('工事名を入力してください');
       return;
     }
+    const now = Date.now();
+    const newProj = {
+      id: 'proj_' + now,
+      name,
+      createdAt: now,
+      updatedAt: now,
+      photoCount: 0,
+      board: {
+        templateId: 'green_std',
+        color: 'green',
+        work: '現況確認',
+        place: 'No.1',
+        memo: '遠景',
+        date: todayStr(),
+        company: ''
+      }
+    };
+    projects.push(newProj);
+    saveProjects();
+    closeModal('new-project-modal');
+    openProject(newProj.id);
+  }
 
-    const ledger = document.getElementById('print-ledger');
-    ledger.innerHTML = `
-      <div class="ledger-header">
-        <div>
-          <div style="font-size:18px; font-weight:800;">工事・測量写真台帳</div>
-          <div style="font-size:12px; margin-top:4px;">工事・業務名：${escapeHtml(site.name)}</div>
-        </div>
-        <div style="font-size:12px; text-align:right;">
-          施工・測量者：${escapeHtml(site.company)}<br>
-          出力日：${getTodayString()}
-        </div>
-      </div>
-      ${sitePhotos.map((p, idx) => `
-        <div class="ledger-row">
-          <div class="ledger-photo">
-            <img src="${p.dataUrl}">
+  async function deleteProject(id) {
+    const target = projects.find(p => p.id === id);
+    if (!target) return;
+    if (!confirm(`「${target.name}」と保存された写真を削除しますか？`)) return;
+    projects = projects.filter(p => p.id !== id);
+    saveProjects();
+    await deletePhotosByProjectDB(id);
+    renderProjectList();
+    toast('工事を削除しました');
+  }
+
+  /* =========================
+     画面2：黒板確認・編集画面
+  ========================= */
+  function getActiveProject() {
+    return projects.find(p => p.id === activeProjectId);
+  }
+
+  function touchProjectUpdated() {
+    const p = getActiveProject();
+    if (!p) return;
+    p.updatedAt = Date.now();
+    p.photoCount = currentPhotos.length;
+    saveProjects();
+  }
+
+  function getBoardValueByKey(p, key) {
+    if (key === 'project') return p.name || '';
+    return p.board[key] || '';
+  }
+
+  async function openProject(id) {
+    activeProjectId = id;
+    const p = getActiveProject();
+    if (!p) return;
+
+    if (!p.board.templateId) p.board.templateId = 'green_std';
+    if (!p.board.color) p.board.color = 'green';
+    if (!p.board.date) p.board.date = todayStr();
+    if (p.board.company === undefined) p.board.company = '';
+
+    currentPhotos = await getPhotosByProject(id);
+    updatePhotoCountUI();
+
+    document.getElementById('edit-project').value = p.name;
+    document.getElementById('edit-work').value = p.board.work || '';
+    document.getElementById('edit-place').value = p.board.place || '';
+    document.getElementById('edit-memo').value = p.board.memo || '';
+    document.getElementById('edit-date').value = p.board.date || todayStr();
+    document.getElementById('edit-company').value = p.board.company || '';
+
+    ['work', 'place', 'memo'].forEach(k => {
+      const wrap = document.getElementById(`chips-${k}`);
+      wrap.innerHTML = PRESETS[k].map(item =>
+        `<button type="button" class="chip" onclick="selectPreset('${k}', '${item}')">${item}</button>`
+      ).join('');
+    });
+
+    syncBlackboardPreview();
+
+    document.getElementById('list-screen').style.display = 'none';
+    document.getElementById('camera-screen').style.display = 'none';
+    document.getElementById('board-screen').style.display = 'flex';
+    window.scrollTo(0, 0);
+  }
+
+  function changeBoardColor(colorKey) {
+    const p = getActiveProject();
+    if (!p) return;
+    p.board.color = colorKey;
+    touchProjectUpdated();
+    syncBlackboardPreview();
+    const theme = COLOR_THEMES[colorKey];
+    if (theme) toast(`背景色を「${theme.label}」に変更しました`);
+  }
+
+  function syncBlackboardPreview() {
+    const p = getActiveProject();
+    if (!p) return;
+    const { tpl, colorKey, theme, bgAlpha } = getEffectiveStyle(p);
+    const bgColor = hexToRgba(theme.bg, bgAlpha);
+
+    document.getElementById('current-tpl-label').textContent = `種類: ${tpl.name}`;
+
+    // 背景色ボタンの選択状態を更新
+    document.querySelectorAll('.color-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.color === colorKey);
+    });
+
+    // 編集フォームのラベルと表示項目をテンプレートに合わせて同期
+    const allKeys = ['project', 'work', 'place', 'memo', 'date', 'company'];
+    const activeKeys = tpl.rows.map(r => r.key);
+    allKeys.forEach(k => {
+      const rowDef = tpl.rows.find(r => r.key === k);
+      const lblEl = document.getElementById(`lbl-in-${k}`);
+      if (lblEl && rowDef) lblEl.textContent = rowDef.label;
+      if (k !== 'project') {
+        const fieldWrap = document.getElementById(`field-${k}`);
+        if (fieldWrap) fieldWrap.style.display = activeKeys.includes(k) ? 'block' : 'none';
+      }
+    });
+
+    // 画面2の大きな黒板プレビューを描画
+    const prevBox = document.getElementById('preview-board-box');
+    prevBox.style.background = bgColor;
+    prevBox.style.border = `4px solid ${theme.border}`;
+    prevBox.style.color = theme.textColor;
+
+    const prevTable = document.getElementById('preview-board-table');
+    prevTable.innerHTML = tpl.rows.map(r => `
+      <tr>
+        <td class="lbl" style="border:1px solid ${theme.line}; background:${theme.lblBg}; color:${theme.lblColor};">
+          ${escapeHtml(r.label)}
+        </td>
+        <td class="val" style="border:1px solid ${theme.line}; color:${theme.textColor};">
+          ${escapeHtml(getBoardValueByKey(p, r.key) || ' ')}
+        </td>
+      </tr>
+    `).join('');
+
+    // 画面3のカメラ用黒板も同時に描画
+    const camBoard = document.getElementById('cam-board');
+    camBoard.style.background = bgColor;
+    camBoard.style.border = `3px solid ${theme.border}`;
+    camBoard.style.color = theme.textColor;
+
+    const camTable = document.getElementById('cam-board-table');
+    camTable.innerHTML = tpl.rows.map(r => `
+      <tr>
+        <td class="lbl" style="border:1px solid ${theme.line}; background:${theme.lblBg}; color:${theme.lblColor};">
+          ${escapeHtml(r.label)}
+        </td>
+        <td style="border:1px solid ${theme.line}; color:${theme.textColor}; font-weight:700;">
+          ${escapeHtml(getBoardValueByKey(p, r.key) || ' ')}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  /* テンプレート選択シートを開く */
+  function openTemplateSheet() {
+    const p = getActiveProject();
+    if (!p) return;
+    const currentId = p.board.templateId || 'green_std';
+    const grid = document.getElementById('template-grid');
+
+    grid.innerHTML = BOARD_TEMPLATES.map(tpl => {
+      const isSelected = tpl.id === currentId;
+      const theme = COLOR_THEMES[tpl.defaultColor] || COLOR_THEMES.green;
+      const miniRows = tpl.rows.slice(0, 3).map(r =>
+        `<div class="tpl-mini-row"><span>${escapeHtml(r.label)}</span><span>〇〇</span></div>`
+      ).join('');
+
+      return `
+        <div class="tpl-card ${isSelected ? 'active' : ''}" onclick="selectTemplate('${tpl.id}')">
+          <div class="tpl-mini-board" style="background:${hexToRgba(theme.bg, tpl.bgAlpha)}; border:2px solid ${theme.border}; color:${theme.textColor};">
+            ${miniRows}
           </div>
-          <div class="ledger-meta">
-            <div><strong>写真番号：</strong> No.${idx + 1}</div>
-            <div><strong>業務・工種：</strong> ${escapeHtml(p.work || '')}</div>
-            <div><strong>測点・箇所：</strong> ${escapeHtml(p.point || '')}</div>
-            <div><strong>区分・状況：</strong> ${escapeHtml(p.dist || '')} ／ ${escapeHtml(p.status || '')}</div>
-            <div><strong>撮影年月日：</strong> ${escapeHtml(p.date || '')}</div>
-            <div style="border-bottom:none;"><strong>備考・記事：</strong><br>${escapeHtml(p.memo || '')}</div>
+          <div class="tpl-name">${isSelected ? '✅ ' : ''}${escapeHtml(tpl.name)}</div>
+          <div class="tpl-desc">${escapeHtml(tpl.desc)}</div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('template-sheet').style.display = 'flex';
+  }
+
+  function selectTemplate(tplId) {
+    const p = getActiveProject();
+    if (!p) return;
+    const tpl = getTemplateById(tplId);
+    p.board.templateId = tplId;
+    if (tpl.defaultColor) {
+      p.board.color = tpl.defaultColor;
+    }
+    touchProjectUpdated();
+    syncBlackboardPreview();
+    closeSheet('template-sheet');
+    toast(`「${tpl.name}」に変更しました`);
+  }
+
+  function onEditProjectName(val) {
+    const p = getActiveProject();
+    if (!p) return;
+    p.name = val;
+    touchProjectUpdated();
+    syncBlackboardPreview();
+  }
+
+  function onEditBoard(key, val) {
+    const p = getActiveProject();
+    if (!p) return;
+    p.board[key] = val;
+    touchProjectUpdated();
+    syncBlackboardPreview();
+  }
+
+  function selectPreset(key, val) {
+    document.getElementById(`edit-${key}`).value = val;
+    onEditBoard(key, val);
+  }
+
+  function goToList() {
+    stopCamera();
+    document.getElementById('board-screen').style.display = 'none';
+    document.getElementById('camera-screen').style.display = 'none';
+    document.getElementById('list-screen').style.display = 'flex';
+    renderProjectList();
+  }
+
+  /* =========================
+     画面3：カメラ撮影画面
+  ========================= */
+  async function goToCamera() {
+    syncBlackboardPreview();
+    document.getElementById('board-screen').style.display = 'none';
+    document.getElementById('camera-screen').style.display = 'flex';
+    await startCamera();
+  }
+
+  function backToBoardEdit() {
+    stopCamera();
+    document.getElementById('camera-screen').style.display = 'none';
+    document.getElementById('board-screen').style.display = 'flex';
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+  }
+
+  async function startCamera() {
+    stopCamera();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      document.getElementById('video').srcObject = stream;
+    } catch (e) {
+      alert('カメラを起動できませんでした。ブラウザのカメラ許可設定をご確認ください。');
+    }
+  }
+
+  function flipCamera() {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    startCamera();
+  }
+
+  /* 黒板ドラッグ移動 */
+  (function setupDrag() {
+    const board = document.getElementById('cam-board');
+    const vp = document.getElementById('viewport');
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+
+    const down = (x, y) => {
+      dragging = true;
+      const b = board.getBoundingClientRect();
+      const v = vp.getBoundingClientRect();
+      ox = b.left - v.left;
+      oy = b.top - v.top;
+      sx = x; sy = y;
+    };
+
+    const move = (x, y) => {
+      if (!dragging) return;
+      const b = board.getBoundingClientRect();
+      const v = vp.getBoundingClientRect();
+      let nx = Math.max(4, Math.min(v.width - b.width - 4, ox + (x - sx)));
+      let ny = Math.max(4, Math.min(v.height - b.height - 4, oy + (y - sy)));
+      board.style.left = nx + 'px';
+      board.style.top = ny + 'px';
+    };
+
+    const up = () => dragging = false;
+
+    board.addEventListener('touchstart', e => down(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    window.addEventListener('touchmove', e => { if (dragging) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchend', up);
+    board.addEventListener('mousedown', e => down(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => { if (dragging) move(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', up);
+  })();
+
+  /* 撮影＆保存 */
+  async function takePhoto() {
+    const video = document.getElementById('video');
+    const p = getActiveProject();
+    if (!video.videoWidth || !p) return;
+
+    const flash = document.getElementById('flash');
+    flash.style.opacity = '0.85';
+    setTimeout(() => flash.style.opacity = '0', 120);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    drawBoardOnCanvas(ctx, canvas.width, canvas.height, p);
+
+    const url = canvas.toDataURL('image/jpeg', 0.9);
+    const filename = `${(p.board.date || todayStr()).replace(/\//g, '')}_${p.board.place || 'photo'}_${currentPhotos.length + 1}.jpg`;
+    const photoObj = {
+      id: 'photo_' + Date.now(),
+      projectId: p.id,
+      url,
+      filename,
+      createdAt: Date.now()
+    };
+
+    await savePhotoDB(photoObj);
+    currentPhotos.unshift(photoObj);
+    touchProjectUpdated();
+    updatePhotoCountUI();
+    toast('📸 撮影・保存しました');
+  }
+
+  function drawBoardOnCanvas(ctx, cw, ch, p) {
+    const vp = document.getElementById('viewport').getBoundingClientRect();
+    const b = document.getElementById('cam-board').getBoundingClientRect();
+    const { tpl, theme, bgAlpha } = getEffectiveStyle(p);
+
+    const bx = ((b.left - vp.left) / vp.width) * cw;
+    const by = ((b.top - vp.top) / vp.height) * ch;
+    const bw = (b.width / vp.width) * cw;
+    const bh = (b.height / vp.height) * ch;
+
+    ctx.save();
+    ctx.fillStyle = hexToRgba(theme.bg, bgAlpha);
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.lineWidth = Math.max(4, bw * 0.015);
+    ctx.strokeStyle = theme.border;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    const rows = tpl.rows;
+    const rh = bh / rows.length;
+    const lw = bw * 0.27;
+    const fs = Math.max(13, Math.floor(rh * 0.44));
+    ctx.font = `bold ${fs}px sans-serif`;
+    ctx.textBaseline = 'middle';
+
+    rows.forEach((r, i) => {
+      const y = by + i * rh;
+
+      ctx.fillStyle = theme.lblBg;
+      ctx.fillRect(bx, y, lw, rh);
+
+      ctx.strokeStyle = theme.line;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, y, bw, rh);
+      ctx.beginPath();
+      ctx.moveTo(bx + lw, y);
+      ctx.lineTo(bx + lw, y + rh);
+      ctx.stroke();
+
+      ctx.fillStyle = theme.lblColor;
+      ctx.fillText(r.label, bx + 8, y + rh / 2, lw - 12);
+
+      ctx.fillStyle = theme.textColor;
+      ctx.fillText(getBoardValueByKey(p, r.key) || '', bx + lw + 8, y + rh / 2, bw - lw - 14);
+    });
+    ctx.restore();
+  }
+
+  function updatePhotoCountUI() {
+    document.getElementById('board-photo-count-btn').textContent = `写真 ${currentPhotos.length}枚`;
+    const btn = document.getElementById('thumb-btn');
+    if (currentPhotos.length === 0) {
+      btn.innerHTML = '<span>写真 0</span>';
+    } else {
+      btn.innerHTML = `<img src="${currentPhotos[0].url}"><span class="thumb-badge">${currentPhotos.length}</span>`;
+    }
+  }
+
+  function openGallerySheet() {
+    document.getElementById('gallery-title').textContent = `📷 この工事の写真 (${currentPhotos.length}枚)`;
+    const grid = document.getElementById('gallery-grid');
+    if (currentPhotos.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:30px; color:#94a3b8;">まだ写真がありません</div>';
+    } else {
+      grid.innerHTML = currentPhotos.map((p, i) => `
+        <div class="g-card">
+          <img src="${p.url}">
+          <div class="g-actions">
+            <button onclick="saveOne(${i})">⬇️ 保存</button>
+            <button style="color:#f87171;" onclick="delOne(${i})">削除</button>
           </div>
         </div>
-      `).join('')}
-    `;
-    window.print();
+      `).join('');
+    }
+    document.getElementById('gallery-sheet').style.display = 'flex';
+  }
+
+  function closeSheet(id) {
+    document.getElementById(id).style.display = 'none';
+  }
+
+  function saveOne(idx) {
+    const p = currentPhotos[idx];
+    const a = document.createElement('a');
+    a.href = p.url;
+    a.download = p.filename;
+    a.click();
+  }
+
+  function downloadAllPhotos() {
+    if (!currentPhotos.length) return;
+    currentPhotos.forEach((p, i) => {
+      setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = p.url;
+        a.download = p.filename;
+        a.click();
+      }, i * 350);
+    });
+    toast(`${currentPhotos.length}枚を順次保存します`);
+  }
+
+  async function delOne(idx) {
+    const target = currentPhotos[idx];
+    await deletePhotoDB(target.id);
+    currentPhotos.splice(idx, 1);
+    touchProjectUpdated();
+    updatePhotoCountUI();
+    openGallerySheet();
   }
 
   /* 初期化 */
   (async function init() {
-    loadState();
-    updateHeaderSite();
     await initDB();
-    photos = await getAllPhotosFromDB();
-    renderPhotos();
+    loadProjects();
+    renderProjectList();
   })();
 </script>
 </body>
