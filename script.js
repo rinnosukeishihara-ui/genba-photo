@@ -174,7 +174,6 @@ async function detectBackLenses() {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices();
     const videoInputs = devices.filter(d => d.kind === 'videoinput');
-    // 背面カメラ候補を抽出（ラベルに front / イン / user を含まないもの）
     backVideoDevices = videoInputs.filter(d => {
       const label = (d.label || '').toLowerCase();
       return !label.includes('front') && !label.includes('user') && !label.includes('イン') && !label.includes('前面');
@@ -646,7 +645,7 @@ function flipCamera() {
   window.__clampCamBoard = () => clampPositionToViewport(parseFloat(board.style.left) || 14, parseFloat(board.style.top) || 14);
 })();
 
-/* 撮影 → 確認プレビュー（ズーム反映 ＋ 保存 / 再撮影） */
+/* 撮影 → 確認プレビュー（ズーム反映 ＋ ファイル名自動整理 ＋ 保存 / 再撮影） */
 function takePhoto() {
   const video = document.getElementById('video');
   const p = getActiveProject();
@@ -683,8 +682,17 @@ function takePhoto() {
   }
 
   const url = finalCanvas.toDataURL('image/jpeg', 0.9);
-  const filename = `${todayStr().replace(/\//g, '')}_${currentPhotos.length + 1}.jpg`;
   const rowsSnapshot = (p.board.customRows || []).map(r => ({ label: r.label, value: r.value }));
+
+  // 黒板の内容を自動でファイル名に組み込む
+  const safePart = (s) => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 18);
+  const nameParts = [
+    safePart(p.name),
+    ...rowsSnapshot.filter(r => r.label !== '工事名' && r.label !== '業務名' && r.label !== '撮影日' && r.value).slice(0, 2).map(r => safePart(r.value)),
+    todayStr().replace(/\//g, ''),
+    currentPhotos.length + 1
+  ].filter(Boolean);
+  const filename = `${nameParts.join('_')}.jpg`;
 
   pendingPhotoObj = { id: 'photo_' + Date.now(), projectId: p.id, url, filename, rows: rowsSnapshot, createdAt: Date.now() };
   document.getElementById('confirm-preview-img').src = url;
@@ -769,12 +777,32 @@ function openGallerySheet() {
         <img src="${p.url}" onclick="openPhotoViewer(${i})" alt="写真${i + 1}">
         <div class="g-actions">
           <button onclick="saveOne(${i})">⬇️ 保存</button>
+          <button onclick="sharePhoto(${i})">📤 共有</button>
           <button style="color:#f87171;" onclick="delOne(${i})">削除</button>
         </div>
       </div>
     `).join('')
     : '<div style="grid-column:1/-1; text-align:center; padding:30px; color:#94a3b8;">まだ写真がありません</div>';
   document.getElementById('gallery-sheet').style.display = 'flex';
+}
+
+/* iPhone（写真アプリ保存）＆ Android（共有・クラウド送信）両対応 */
+async function sharePhoto(idx) {
+  const p = currentPhotos[idx];
+  if (!p) return;
+  try {
+    const res = await fetch(p.url);
+    const blob = await res.blob();
+    const file = new File([blob], p.filename, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: p.filename });
+    } else {
+      saveOne(idx);
+      toast('共有非対応のためダウンロードしました');
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('共有をキャンセルしました');
+  }
 }
 
 function openPhotoViewer(idx) {
