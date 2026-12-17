@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="現場黒板">
   <meta name="theme-color" content="#090d16">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
   <style>
     /* 読み込み直後やキャッシュ時でも他画面が一瞬も出ないようにする安全設定 */
     #board-screen,
@@ -156,9 +156,8 @@
       <div class="resize-handle" data-corner="se">↘</div>
     </div>
 
-    <!-- ズーム & 対応端末用レンズ切替バー -->
+    <!-- ズームバー（Androidのフリーズを防ぐためレンズ切替ボタンは削除） -->
     <div class="zoom-bar" id="zoom-bar">
-      <button type="button" class="zoom-btn lens-btn" id="lens-switch-btn" onclick="switchBackLens()" style="display:none;">0.5x</button>
       <button type="button" class="zoom-btn active" data-zoom="1" onclick="setZoom(1)">1x</button>
       <button type="button" class="zoom-btn" data-zoom="2" onclick="setZoom(2)">2x</button>
       <button type="button" class="zoom-btn" data-zoom="3" onclick="setZoom(3)">3x</button>
@@ -200,6 +199,6 @@
   <img id="viewer-img" src="" alt="拡大写真" onclick="event.stopPropagation()">
 </div>
 
-<script src="script.js?v=32"></script>
+<script src="script.js?v=33"></script>
 </body>
 </html>
