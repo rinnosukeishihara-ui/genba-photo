@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="現場黒板">
   <meta name="theme-color" content="#090d16">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=32">
   <style>
     /* 読み込み直後やキャッシュ時でも他画面が一瞬も出ないようにする安全設定 */
     #board-screen,
@@ -186,8 +186,7 @@
     <div class="sheet-head">
       <strong id="gallery-title">📷 この工事の写真 (0枚)</strong>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="pill-btn accent" onclick="shareAllPhotos()">📤 すべて共有</button>
-        <button class="pill-btn" onclick="downloadAllPhotos()">⬇️ すべて保存</button>
+        <button class="pill-btn accent" onclick="smartSaveAll()">📥 すべて保存</button>
         <button class="pill-btn" onclick="closeSheet('gallery-sheet')">閉じる</button>
       </div>
     </div>
@@ -201,6 +200,6 @@
   <img id="viewer-img" src="" alt="拡大写真" onclick="event.stopPropagation()">
 </div>
 
-<script src="script.js?v=31"></script>
+<script src="script.js?v=32"></script>
 </body>
 </html>
