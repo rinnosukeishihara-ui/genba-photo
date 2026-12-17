@@ -9,7 +9,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="現場黒板">
   <meta name="theme-color" content="#090d16">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=29">
+  <style>
+    /* 読み込み直後やキャッシュ時でも他画面が一瞬も出ないようにする安全設定 */
+    #board-screen,
+    #camera-screen,
+    #new-project-modal,
+    #template-sheet,
+    #gallery-sheet,
+    #photo-viewer,
+    #capture-confirm-overlay {
+      display: none;
+    }
+  </style>
 </head>
 <body>
 
@@ -189,6 +201,6 @@
   <img id="viewer-img" src="" alt="拡大写真" onclick="event.stopPropagation()">
 </div>
 
-<script src="script.js?v=28"></script>
+<script src="script.js?v=29"></script>
 </body>
 </html>
