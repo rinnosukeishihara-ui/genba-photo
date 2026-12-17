@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>シンプル現場黒板</title>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 
@@ -158,31 +158,4 @@
 
   <div class="cam-bottom-bar" id="cam-bottom-bar">
     <div class="thumb-btn" onclick="openGallerySheet()" id="thumb-btn"><span>写真 0</span></div>
-    <button class="shutter" onclick="takePhoto()" aria-label="シャッター"></button>
-    <button class="pill-btn accent" onclick="backToBoardEdit()">✏️ 文字</button>
-  </div>
-</div>
-
-<!-- 撮影済み一覧シート -->
-<div class="sheet" id="gallery-sheet" onclick="closeSheet('gallery-sheet')">
-  <div class="sheet-body" onclick="event.stopPropagation()">
-    <div class="sheet-head">
-      <strong id="gallery-title">📷 この工事の写真 (0枚)</strong>
-      <div style="display:flex; gap:6px;">
-        <button class="pill-btn accent" onclick="downloadAllPhotos()">⬇️ すべて保存</button>
-        <button class="pill-btn" onclick="closeSheet('gallery-sheet')">閉じる</button>
-      </div>
-    </div>
-    <div class="gallery-grid" id="gallery-grid"></div>
-  </div>
-</div>
-
-<!-- 写真拡大プレビュー -->
-<div id="photo-viewer" onclick="closePhotoViewer()">
-  <button type="button" class="viewer-close" onclick="closePhotoViewer()">✕ 閉じる</button>
-  <img id="viewer-img" src="" alt="拡大写真" onclick="event.stopPropagation()">
-</div>
-
-<script src="script.js?v=26"></script>
-</body>
-</html>
+    <button class="shutter
