@@ -35,6 +35,11 @@ let currentPhotos = [];
 let stream = null;
 let facingMode = 'environment';
 
+// ズーム・レンズ切替用の状態
+let currentZoom = 1;
+let backVideoDevices = [];
+let currentBackLensIdx = 0;
+
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -149,6 +154,61 @@ function cycleOrientationLock() {
   updateOrientationUI();
   const labels = { auto: '自動回転', portrait: '縦固定', landscape: '横固定（黒板も横向き）' };
   toast(`カメラの向き：${labels[orientationLock]}`);
+}
+
+/* ズーム & 超広角レンズ切替 */
+function setZoom(level) {
+  currentZoom = level;
+  const video = document.getElementById('video');
+  if (video) {
+    video.style.transform = `scale(${currentZoom})`;
+  }
+  document.querySelectorAll('#zoom-bar .zoom-btn[data-zoom]').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.zoom) === level);
+  });
+}
+
+async function detectBackLenses() {
+  const btn = document.getElementById('lens-switch-btn');
+  if (!btn || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+    // 背面カメラ候補を抽出（ラベルに front / イン / user を含まないもの）
+    backVideoDevices = videoInputs.filter(d => {
+      const label = (d.label || '').toLowerCase();
+      return !label.includes('front') && !label.includes('user') && !label.includes('イン') && !label.includes('前面');
+    });
+
+    if (facingMode === 'environment' && backVideoDevices.length >= 2) {
+      btn.style.display = 'inline-block';
+      updateLensBtnLabel();
+    } else {
+      btn.style.display = 'none';
+    }
+  } catch (e) {
+    btn.style.display = 'none';
+  }
+}
+
+function updateLensBtnLabel() {
+  const btn = document.getElementById('lens-switch-btn');
+  if (!btn) return;
+  const dev = backVideoDevices[currentBackLensIdx];
+  const label = (dev && dev.label ? dev.label.toLowerCase() : '');
+  const isUltraWide = label.includes('ultra') || label.includes('0.5') || label.includes('超広角') || label.includes('wide');
+  btn.textContent = isUltraWide ? '0.5x' : `レンズ${currentBackLensIdx + 1}`;
+  btn.classList.toggle('active', currentBackLensIdx > 0);
+}
+
+async function switchBackLens() {
+  if (backVideoDevices.length < 2) return;
+  currentBackLensIdx = (currentBackLensIdx + 1) % backVideoDevices.length;
+  updateLensBtnLabel();
+  setZoom(1);
+  await startCamera(backVideoDevices[currentBackLensIdx].deviceId);
+  const dev = backVideoDevices[currentBackLensIdx];
+  toast(`レンズ切替: ${dev.label || ('背面カメラ ' + (currentBackLensIdx + 1))}`);
 }
 
 /* IndexedDB */
@@ -423,8 +483,10 @@ async function goToCamera() {
   const p = getActiveProject();
   if (p && p.board.customRows) p.board.customRows.forEach(r => { recordLabelHistory(r.label); recordValueHistory(r.label, r.value); });
   pendingPhotoObj = null;
+  setZoom(1);
   document.getElementById('capture-confirm-overlay').style.display = 'none';
   document.getElementById('cam-bottom-bar').style.display = 'flex';
+  document.getElementById('zoom-bar').style.display = 'flex';
   syncBlackboardPreview();
   updateOrientationUI();
   document.getElementById('board-screen').style.display = 'none';
@@ -436,6 +498,7 @@ function backToBoardEdit() {
   stopCamera(); pendingPhotoObj = null;
   document.getElementById('capture-confirm-overlay').style.display = 'none';
   document.getElementById('cam-bottom-bar').style.display = 'flex';
+  document.getElementById('zoom-bar').style.display = 'flex';
   renderCustomRowsEditor(); renderRecentLabels();
   document.getElementById('camera-screen').style.display = 'none';
   document.getElementById('board-screen').style.display = 'flex';
@@ -443,15 +506,26 @@ function backToBoardEdit() {
 
 function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
 
-async function startCamera() {
+async function startCamera(specificDeviceId = null) {
   stopCamera();
+  const videoConstraints = specificDeviceId
+    ? { deviceId: { exact: specificDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    : { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } };
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
     document.getElementById('video').srcObject = stream;
-  } catch (e) { alert('カメラを起動できませんでした。ブラウザのカメラ許可設定をご確認ください。'); }
+    await detectBackLenses();
+  } catch (e) {
+    alert('カメラを起動できませんでした。ブラウザのカメラ許可設定をご確認ください。');
+  }
 }
 
-function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'environment'; startCamera(); }
+function flipCamera() {
+  facingMode = facingMode === 'environment' ? 'user' : 'environment';
+  currentBackLensIdx = 0;
+  setZoom(1);
+  startCamera();
+}
 
 /* 四隅リサイズ ＋ 1本指移動 ＋ 2本指ピンチ（90°回転時の境界補正つき） */
 (function setupMoveAndResize() {
@@ -572,7 +646,7 @@ function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'en
   window.__clampCamBoard = () => clampPositionToViewport(parseFloat(board.style.left) || 14, parseFloat(board.style.top) || 14);
 })();
 
-/* 撮影 → 確認プレビュー（保存 / 再撮影） */
+/* 撮影 → 確認プレビュー（ズーム反映 ＋ 保存 / 再撮影） */
 function takePhoto() {
   const video = document.getElementById('video');
   const p = getActiveProject();
@@ -588,7 +662,14 @@ function takePhoto() {
   const baseCanvas = document.createElement('canvas');
   baseCanvas.width = vw; baseCanvas.height = vh;
   const bctx = baseCanvas.getContext('2d');
-  bctx.drawImage(video, 0, 0, vw, vh);
+
+  // ズーム倍率に合わせて映像の中央を切り抜いて描画
+  const cropW = vw / currentZoom;
+  const cropH = vh / currentZoom;
+  const sx = (vw - cropW) / 2;
+  const sy = (vh - cropH) / 2;
+  bctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, vw, vh);
+
   drawBoardOnCanvas(bctx, vw, vh, p, orientationLock === 'landscape' ? 90 : 0);
 
   let finalCanvas = baseCanvas;
@@ -609,12 +690,14 @@ function takePhoto() {
   document.getElementById('confirm-preview-img').src = url;
   document.getElementById('capture-confirm-overlay').style.display = 'flex';
   document.getElementById('cam-bottom-bar').style.display = 'none';
+  document.getElementById('zoom-bar').style.display = 'none';
 }
 
 function retakePhoto() {
   pendingPhotoObj = null;
   document.getElementById('capture-confirm-overlay').style.display = 'none';
   document.getElementById('cam-bottom-bar').style.display = 'flex';
+  document.getElementById('zoom-bar').style.display = 'flex';
 }
 
 async function confirmSavePhoto() {
@@ -626,6 +709,7 @@ async function confirmSavePhoto() {
   updatePhotoCountUI();
   document.getElementById('capture-confirm-overlay').style.display = 'none';
   document.getElementById('cam-bottom-bar').style.display = 'flex';
+  document.getElementById('zoom-bar').style.display = 'flex';
   toast('✅ 写真を保存しました');
 }
 
