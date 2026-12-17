@@ -934,10 +934,11 @@ video {
   color: #fff;
   border: none;
   border-radius: 6px;
-  padding: 6px;
-  font-size: 11px;
+  padding: 6px 2px;
+  font-size: 10px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 /* 写真拡大プレビュー */
