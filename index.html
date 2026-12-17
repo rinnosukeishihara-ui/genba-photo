@@ -4,16 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>シンプル現場黒板</title>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 
 <div id="flash"></div>
 <div id="toast"></div>
 
-<!-- =========================
-     画面1：工事一覧画面
-========================= -->
+<!-- 画面1：工事一覧 -->
 <div id="list-screen">
   <div class="app-header">
     <div class="header-title">📋 工事一覧</div>
@@ -23,9 +21,7 @@
       <option value="name">並べ替え: 工事の名前順</option>
     </select>
   </div>
-
   <div class="project-list" id="project-list"></div>
-
   <button class="fab-add" onclick="openNewProjectModal()">＋ 新しい工事</button>
 </div>
 
@@ -44,9 +40,7 @@
   </div>
 </div>
 
-<!-- =========================
-     画面2：黒板確認・編集画面
-========================= -->
+<!-- 画面2：黒板編集 -->
 <div id="board-screen">
   <div class="app-header">
     <button class="pill-btn" onclick="goToList()">← 一覧</button>
@@ -66,18 +60,10 @@
     <div class="color-bar">
       <span class="color-bar-label">背景色</span>
       <div class="color-options">
-        <button type="button" class="color-btn" data-color="green" onclick="changeBoardColor('green')">
-          <span class="color-dot" style="background:#14432a;"></span>緑
-        </button>
-        <button type="button" class="color-btn" data-color="white" onclick="changeBoardColor('white')">
-          <span class="color-dot" style="background:#ffffff;"></span>白
-        </button>
-        <button type="button" class="color-btn" data-color="black" onclick="changeBoardColor('black')">
-          <span class="color-dot" style="background:#111827;"></span>黒
-        </button>
-        <button type="button" class="color-btn" data-color="yellow" onclick="changeBoardColor('yellow')">
-          <span class="color-dot" style="background:#facc15;"></span>黄色
-        </button>
+        <button type="button" class="color-btn" data-color="green" onclick="changeBoardColor('green')"><span class="color-dot" style="background:#14432a;"></span>緑</button>
+        <button type="button" class="color-btn" data-color="white" onclick="changeBoardColor('white')"><span class="color-dot" style="background:#ffffff;"></span>白</button>
+        <button type="button" class="color-btn" data-color="black" onclick="changeBoardColor('black')"><span class="color-dot" style="background:#111827;"></span>黒</button>
+        <button type="button" class="color-btn" data-color="yellow" onclick="changeBoardColor('yellow')"><span class="color-dot" style="background:#facc15;"></span>黄色</button>
       </div>
     </div>
 
@@ -86,10 +72,7 @@
     </div>
 
     <div class="edit-card">
-      <div class="edit-section-title">
-        <span>✏️ 黒板の項目・順番を編集（横線自動）</span>
-      </div>
-
+      <div class="edit-section-title"><span>✏️ 黒板の項目・順番を編集（横線自動）</span></div>
       <div id="custom-rows-editor"></div>
 
       <div class="add-row-box">
@@ -98,7 +81,6 @@
           <input type="text" id="new-row-label" placeholder="例: 天候、立会者、設計値、実測値...">
           <button type="button" class="btn-add-row" onclick="addCustomRowFromInput()">＋ 追加</button>
         </div>
-
         <div class="chips">
           <button type="button" class="chip featured" onclick="quickAddRow('業務名')">＋ 業務名</button>
           <button type="button" class="chip featured" onclick="quickAddRow('工事名')">＋ 工事名</button>
@@ -115,7 +97,6 @@
           <button type="button" class="chip" onclick="quickAddRow('撮影日')">＋ 撮影日</button>
           <button type="button" class="chip" onclick="quickAddRow('施工者')">＋ 施工者</button>
         </div>
-
         <div id="recent-labels-area" style="display:none;">
           <div class="add-row-sub-title">🕒 最近使った項目</div>
           <div class="chips" id="recent-labels-chips"></div>
@@ -129,7 +110,7 @@
   </div>
 </div>
 
-<!-- 黒板テンプレート選択シート（10種類） -->
+<!-- テンプレート選択シート -->
 <div class="sheet" id="template-sheet" onclick="closeSheet('template-sheet')">
   <div class="sheet-body" onclick="event.stopPropagation()">
     <div class="sheet-head">
@@ -140,14 +121,14 @@
   </div>
 </div>
 
-<!-- =========================
-     画面3：カメラ撮影画面
-========================= -->
+<!-- 画面3：カメラ撮影画面 -->
 <div id="camera-screen">
   <div class="app-header">
-    <button class="pill-btn" onclick="backToBoardEdit()">← 黒板編集へ</button>
-    <span style="font-size:11px; color:#cbd5e1; font-weight:700;">移動:ドラッグ / サイズ:2本指or右下↘</span>
-    <button class="pill-btn" onclick="flipCamera()">🔄 反転</button>
+    <button class="pill-btn" onclick="backToBoardEdit()">← 編集</button>
+    <div style="display:flex; gap:5px; align-items:center;">
+      <button type="button" class="pill-btn orient-btn" id="orient-btn" onclick="cycleOrientationLock()">🔄 自動</button>
+      <button type="button" class="pill-btn" onclick="flipCamera()">反転</button>
+    </div>
   </div>
 
   <div class="viewport" id="viewport">
@@ -155,27 +136,34 @@
 
     <div id="cam-board">
       <table id="cam-board-table"></table>
-      <div id="resize-handle" title="ドラッグでサイズ変更">↘</div>
+      <div class="resize-handle" data-corner="nw">↖</div>
+      <div class="resize-handle" data-corner="ne">↗</div>
+      <div class="resize-handle" data-corner="sw">↙</div>
+      <div class="resize-handle" data-corner="se">↘</div>
+    </div>
+
+    <div id="capture-confirm-overlay">
+      <img id="confirm-preview-img" src="" alt="撮影確認">
+      <div class="confirm-bar">
+        <button type="button" class="confirm-btn retake" onclick="retakePhoto()">🔄 再撮影</button>
+        <button type="button" class="confirm-btn save" onclick="confirmSavePhoto()">✅ 保存</button>
+      </div>
     </div>
   </div>
 
-  <div class="cam-bottom-bar">
-    <div class="thumb-btn" onclick="openGallerySheet()" id="thumb-btn">
-      <span>写真 0</span>
-    </div>
+  <div class="cam-bottom-bar" id="cam-bottom-bar">
+    <div class="thumb-btn" onclick="openGallerySheet()" id="thumb-btn"><span>写真 0</span></div>
     <button class="shutter" onclick="takePhoto()" aria-label="シャッター"></button>
-    <button class="pill-btn accent" onclick="backToBoardEdit()">✏️ 文字変更</button>
+    <button class="pill-btn accent" onclick="backToBoardEdit()">✏️ 文字</button>
   </div>
 </div>
 
-<!-- =========================
-     画面4：A4写真台帳プレビュー＆印刷画面
-========================= -->
+<!-- 画面4：A4写真台帳 -->
 <div id="ledger-screen">
   <div class="app-header no-print">
     <button class="pill-btn" onclick="closeLedgerScreen()">← 戻る</button>
     <div class="header-title">📄 A4写真台帳</div>
-    <button class="pill-btn accent" onclick="window.print()">🖨️ 印刷 / PDF保存</button>
+    <button class="pill-btn accent" onclick="downloadLedgerAsJpg()">⬇️ JPGで保存</button>
   </div>
   <div class="ledger-preview-wrap" id="ledger-pages-container"></div>
 </div>
@@ -186,7 +174,7 @@
     <div class="sheet-head">
       <strong id="gallery-title">📷 この工事の写真 (0枚)</strong>
       <div style="display:flex; gap:6px;">
-        <button class="pill-btn" onclick="closeSheet('gallery-sheet'); openLedgerScreen();">📄 台帳印刷</button>
+        <button class="pill-btn" onclick="closeSheet('gallery-sheet'); openLedgerScreen();">📄 台帳JPG</button>
         <button class="pill-btn accent" onclick="downloadAllPhotos()">⬇️ すべて保存</button>
         <button class="pill-btn" onclick="closeSheet('gallery-sheet')">閉じる</button>
       </div>
@@ -195,6 +183,6 @@
   </div>
 </div>
 
-<script src="script.js?v=18"></script>
+<script src="script.js?v=21"></script>
 </body>
 </html>
