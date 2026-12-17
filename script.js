@@ -679,8 +679,30 @@ function updatePhotoCountUI() {
 function openGallerySheet() {
   document.getElementById('gallery-title').textContent = `📷 この工事の写真 (${currentPhotos.length}枚)`;
   const grid = document.getElementById('gallery-grid');
-  grid.innerHTML = currentPhotos.length ? currentPhotos.map((p, i) => `<div class="g-card"><img src="${p.url}"><div class="g-actions"><button onclick="saveOne(${i})">⬇️ 保存</button><button style="color:#f87171;" onclick="delOne(${i})">削除</button></div></div>`).join('') : '<div style="grid-column:1/-1; text-align:center; padding:30px; color:#94a3b8;">まだ写真がありません</div>';
+  grid.innerHTML = currentPhotos.length
+    ? currentPhotos.map((p, i) => `
+      <div class="g-card">
+        <img src="${p.url}" onclick="openPhotoViewer(${i})" alt="写真${i + 1}">
+        <div class="g-actions">
+          <button onclick="saveOne(${i})">⬇️ 保存</button>
+          <button style="color:#f87171;" onclick="delOne(${i})">削除</button>
+        </div>
+      </div>
+    `).join('')
+    : '<div style="grid-column:1/-1; text-align:center; padding:30px; color:#94a3b8;">まだ写真がありません</div>';
   document.getElementById('gallery-sheet').style.display = 'flex';
+}
+
+function openPhotoViewer(idx) {
+  const p = currentPhotos[idx];
+  if (!p) return;
+  document.getElementById('viewer-img').src = p.url;
+  document.getElementById('photo-viewer').style.display = 'flex';
+}
+
+function closePhotoViewer() {
+  document.getElementById('photo-viewer').style.display = 'none';
+  document.getElementById('viewer-img').src = '';
 }
 
 function closeSheet(id) { document.getElementById(id).style.display = 'none'; }
