@@ -465,11 +465,13 @@ function backToBoardEdit() {
 
 function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
 
-/* 安全な標準カメラ起動（補助レンズを触らない） */
+/* 安全な高画質カメラ起動（フルHD優先 → HD → 標準の順でフォールバック） */
 async function startCamera() {
   stopCamera();
   const video = document.getElementById('video');
   const candidates = [
+    { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+    { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
     { facingMode: { ideal: facingMode } },
     { facingMode: facingMode },
     true
@@ -613,7 +615,7 @@ function flipCamera() {
   window.__clampCamBoard = () => clampPositionToViewport(parseFloat(board.style.left) || 14, parseFloat(board.style.top) || 14);
 })();
 
-/* 撮影 → 確認プレビュー（ズーム反映 ＋ ファイル名自動整理 ＋ 保存 / 再撮影） */
+/* 撮影 → 確認プレビュー（高画質JPEG 0.95 ＋ ズーム反映 ＋ ファイル名自動整理） */
 function takePhoto() {
   const video = document.getElementById('video');
   const p = getActiveProject();
@@ -649,7 +651,7 @@ function takePhoto() {
     fctx.drawImage(baseCanvas, -vw / 2, -vh / 2);
   }
 
-  const url = finalCanvas.toDataURL('image/jpeg', 0.9);
+  const url = finalCanvas.toDataURL('image/jpeg', 0.95);
   const rowsSnapshot = (p.board.customRows || []).map(r => ({ label: r.label, value: r.value }));
 
   // 黒板の内容を自動でファイル名に組み込む
