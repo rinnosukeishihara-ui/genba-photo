@@ -40,6 +40,12 @@ let currentZoom = 1;
 let backVideoDevices = [];
 let currentBackLensIdx = 0;
 
+/* iPhone / iPad 判定 */
+function isIOSDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -799,8 +805,7 @@ function openGallerySheet() {
       <div class="g-card">
         <img src="${p.url}" onclick="openPhotoViewer(${i})" alt="写真${i + 1}">
         <div class="g-actions">
-          <button onclick="saveOne(${i})">⬇️ 保存</button>
-          <button onclick="sharePhoto(${i})">📤 共有</button>
+          <button onclick="smartSaveOne(${i})">📥 保存</button>
           <button style="color:#f87171;" onclick="delOne(${i})">削除</button>
         </div>
       </div>
@@ -809,7 +814,29 @@ function openGallerySheet() {
   document.getElementById('gallery-sheet').style.display = 'flex';
 }
 
-/* 1枚ずつ共有（iPhoneの写真アプリ保存・Androidの共有シート両対応） */
+/* 自動判定：iPhoneなら共有シート（写真アプリ保存）、Android/PCならダウンロード保存 */
+async function smartSaveOne(idx) {
+  if (isIOSDevice()) {
+    await sharePhoto(idx);
+  } else {
+    saveOne(idx);
+    toast('ダウンロードフォルダへ保存しました');
+  }
+}
+
+async function smartSaveAll() {
+  if (!currentPhotos.length) {
+    toast('保存する写真がまだありません');
+    return;
+  }
+  if (isIOSDevice()) {
+    await shareAllPhotos();
+  } else {
+    downloadAllPhotos();
+  }
+}
+
+/* 1枚ずつ共有（iPhoneの写真アプリ保存用） */
 async function sharePhoto(idx) {
   const p = currentPhotos[idx];
   if (!p) return;
@@ -828,7 +855,7 @@ async function sharePhoto(idx) {
   }
 }
 
-/* この工事の写真をまとめて一斉共有（iPhoneの写真アプリ一括保存などに対応） */
+/* この工事の写真をまとめて一斉共有（iPhoneの写真アプリ一括保存用） */
 async function shareAllPhotos() {
   if (!currentPhotos.length) {
     toast('共有する写真がまだありません');
