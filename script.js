@@ -615,7 +615,7 @@ function flipCamera() {
   window.__clampCamBoard = () => clampPositionToViewport(parseFloat(board.style.left) || 0, parseFloat(board.style.top) || 0);
 })();
 
-/* 撮影 → 確認プレビュー（横向き時は左下に隙間0pxで直接描画） */
+/* 撮影 → 確認プレビュー（自由位置＋画面の縁につけたときだけ隙間0pxで吸着） */
 function takePhoto() {
   const video = document.getElementById('video');
   const p = getActiveProject();
@@ -641,7 +641,15 @@ function takePhoto() {
 
   let finalCanvas = baseCanvas;
   if (rotateToLandscape) {
-    // 先に映像だけを90度回転して横向きの最終キャンバスを作る
+    // 画面上の黒板の「中心座標・サイズ」を縦画面基準の割合で取得
+    const vp = document.getElementById('viewport').getBoundingClientRect();
+    const boardEl = document.getElementById('cam-board');
+    const b = boardEl.getBoundingClientRect();
+
+    // 縦画面を反時計回りに90度回転して横画面にするため、座標も90度変換
+    const normCenterX_v = (b.left - vp.left + b.width / 2) / vp.width;
+    const normCenterY_v = (b.top - vp.top + b.height / 2) / vp.height;
+
     finalCanvas = document.createElement('canvas');
     finalCanvas.width = vh; finalCanvas.height = vw;
     const fctx = finalCanvas.getContext('2d');
@@ -649,9 +657,23 @@ function takePhoto() {
     fctx.rotate(-Math.PI / 2);
     fctx.drawImage(baseCanvas, -vw / 2, -vh / 2);
 
-    // 回転後の横向きキャンバスの「左下（x=0, 下端）」に黒板を隙間0pxで直接描く
+    // 回転後の横画面（幅=vh, 高さ=vw）における黒板の自由位置・サイズを計算
     fctx.setTransform(1, 0, 0, 1, 0, 0);
-    drawBoardBottomLeft(fctx, finalCanvas.width, finalCanvas.height, p);
+    const cw = finalCanvas.width;
+    const ch = finalCanvas.height;
+    const bw = (boardEl.offsetWidth / vp.height) * cw;
+    const bh = (boardEl.offsetHeight / vp.width) * ch;
+    let cx = normCenterY_v * cw;
+    let cy = (1 - normCenterX_v) * ch;
+
+    // 画面の縁（上下左右）に近いときだけ隙間0pxでピタッと吸着させる
+    const snap = Math.max(24, Math.min(cw, ch) * 0.035);
+    if (cx - bw / 2 < snap) cx = bw / 2;
+    if (cx + bw / 2 > cw - snap) cx = cw - bw / 2;
+    if (cy - bh / 2 < snap) cy = bh / 2;
+    if (cy + bh / 2 > ch - snap) cy = ch - bh / 2;
+
+    drawBoardRect(fctx, cx - bw / 2, cy - bh / 2, bw, bh, p);
   } else {
     drawBoardOnCanvas(bctx, vw, vh, p);
   }
@@ -696,67 +718,14 @@ async function confirmSavePhoto() {
   toast('✅ 写真を保存しました');
 }
 
-/* 横向き撮影用：左下（x=0, y=ch-bh）に隙間0pxで黒板を直接描く */
-function drawBoardBottomLeft(ctx, cw, ch, p) {
+function drawBoardRect(ctx, bx, by, bw, bh, p) {
   const { theme, bgAlpha } = getEffectiveStyle(p);
   const rows = p.board.customRows || [];
-  const bw = Math.round(cw * 0.34);
-  const rowCount = Math.max(1, rows.length);
-  const rh = Math.round((ch * 0.068));
-  const bh = rh * rowCount;
-  const bx = 0;
-  const by = ch - bh;
 
   ctx.save();
   ctx.fillStyle = hexToRgba(theme.bg, bgAlpha);
   ctx.fillRect(bx, by, bw, bh);
-  const borderW = Math.max(4, Math.round(bw * 0.012));
-  ctx.lineWidth = borderW;
-  ctx.strokeStyle = theme.border;
-  ctx.strokeRect(bx + borderW / 2, by + borderW / 2, bw - borderW, bh - borderW);
-
-  if (rows.length > 0) {
-    const lw = bw * 0.28;
-    ctx.font = `bold ${Math.max(14, Math.floor(rh * 0.44))}px sans-serif`;
-    ctx.textBaseline = 'middle';
-    rows.forEach((r, i) => {
-      const y = by + i * rh;
-      ctx.fillStyle = theme.lblBg; ctx.fillRect(bx + borderW / 2, y, lw - borderW / 2, rh);
-      ctx.strokeStyle = theme.line; ctx.lineWidth = 1.5; ctx.strokeRect(bx, y, bw, rh);
-      ctx.beginPath(); ctx.moveTo(bx + lw, y); ctx.lineTo(bx + lw, y + rh); ctx.stroke();
-      ctx.fillStyle = theme.lblColor; ctx.fillText(r.label || '', bx + 10, y + rh / 2, lw - 14);
-      ctx.fillStyle = theme.textColor; ctx.fillText(r.value || '', bx + lw + 10, y + rh / 2, bw - lw - 16);
-    });
-  }
-  ctx.restore();
-}
-
-function drawBoardOnCanvas(ctx, cw, ch, p) {
-  const vp = document.getElementById('viewport').getBoundingClientRect();
-  const boardEl = document.getElementById('cam-board');
-  const b = boardEl.getBoundingClientRect();
-  const { theme, bgAlpha } = getEffectiveStyle(p);
-  const rows = p.board.customRows || [];
-
-  const bw = (boardEl.offsetWidth / vp.width) * cw;
-  const bh = (boardEl.offsetHeight / vp.height) * ch;
-  let centerX = ((b.left - vp.left + b.width / 2) / vp.width) * cw;
-  let centerY = ((b.top - vp.top + b.height / 2) / vp.height) * ch;
-
-  // 端に近い場合は隙間0pxで吸着
-  const snapPx = Math.max(24, cw * 0.03);
-  if (centerX - bw / 2 < snapPx) centerX = bw / 2;
-  if (centerX + bw / 2 > cw - snapPx) centerX = cw - bw / 2;
-  if (centerY - bh / 2 < snapPx) centerY = bh / 2;
-  if (centerY + bh / 2 > ch - snapPx) centerY = ch - bh / 2;
-
-  ctx.save();
-  ctx.translate(centerX, centerY);
-  const bx = -bw / 2, by = -bh / 2;
-
-  ctx.fillStyle = hexToRgba(theme.bg, bgAlpha);
-  ctx.fillRect(bx, by, bw, bh);
-  const borderW = Math.max(4, bw * 0.015);
+  const borderW = Math.max(4, bw * 0.014);
   ctx.lineWidth = borderW;
   ctx.strokeStyle = theme.border;
   ctx.strokeRect(bx + borderW / 2, by + borderW / 2, bw - borderW, bh - borderW);
@@ -776,6 +745,26 @@ function drawBoardOnCanvas(ctx, cw, ch, p) {
     });
   }
   ctx.restore();
+}
+
+function drawBoardOnCanvas(ctx, cw, ch, p) {
+  const vp = document.getElementById('viewport').getBoundingClientRect();
+  const boardEl = document.getElementById('cam-board');
+  const b = boardEl.getBoundingClientRect();
+
+  const bw = (boardEl.offsetWidth / vp.width) * cw;
+  const bh = (boardEl.offsetHeight / vp.height) * ch;
+  let cx = ((b.left - vp.left + b.width / 2) / vp.width) * cw;
+  let cy = ((b.top - vp.top + b.height / 2) / vp.height) * ch;
+
+  // 画面の縁に近いときだけ隙間0pxでピタッと吸着
+  const snap = Math.max(24, Math.min(cw, ch) * 0.035);
+  if (cx - bw / 2 < snap) cx = bw / 2;
+  if (cx + bw / 2 > cw - snap) cx = cw - bw / 2;
+  if (cy - bh / 2 < snap) cy = bh / 2;
+  if (cy + bh / 2 > ch - snap) cy = ch - bh / 2;
+
+  drawBoardRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, p);
 }
 
 function updatePhotoCountUI() {
