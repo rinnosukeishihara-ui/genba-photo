@@ -877,6 +877,7 @@ video {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   display: block;
+  cursor: pointer;
 }
 
 .g-actions {
@@ -896,6 +897,40 @@ video {
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* 写真拡大プレビュー */
+#photo-viewer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.94);
+  z-index: 300;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+#photo-viewer img {
+  max-width: 100%;
+  max-height: 90dvh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.viewer-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  z-index: 310;
 }
 
 #flash {
