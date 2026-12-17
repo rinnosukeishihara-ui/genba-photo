@@ -496,7 +496,7 @@ function flipCamera() {
   startCamera();
 }
 
-/* 四隅リサイズ ＋ 1本指移動 ＋ 2本指ピンチ（90°回転時の境界補正つき） */
+/* 四隅リサイズ ＋ 1本指移動 ＋ 2本指ピンチ（画面端ピタッと吸着・隙間0px） */
 (function setupMoveAndResize() {
   const board = document.getElementById('cam-board');
   const handles = document.querySelectorAll('.resize-handle');
@@ -508,7 +508,7 @@ function flipCamera() {
   let pinchStartDist = 0, pinchStartWidth = 235;
 
   function getTouchDist(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
-  function clampWidth(w) { const vw = vp.getBoundingClientRect().width || window.innerWidth; return Math.round(Math.max(130, Math.min(Math.max(240, vw - 16), w))); }
+  function clampWidth(w) { const vw = vp.getBoundingClientRect().width || window.innerWidth; return Math.round(Math.max(130, Math.min(vw, w))); }
   function saveWidthToProject(w) { const p = getActiveProject(); if (p) { p.board.width = w; saveProjects(); } }
 
   function clampPositionToViewport(targetLeft, targetTop) {
@@ -519,10 +519,10 @@ function flipCamera() {
     const offsetX = (b.left - v.left) - curL;
     const offsetY = (b.top - v.top) - curT;
 
-    const minVisualX = 4;
-    const maxVisualX = Math.max(4, v.width - b.width - 4);
-    const minVisualY = 4;
-    const maxVisualY = Math.max(4, v.height - b.height - 4);
+    const minVisualX = 0;
+    const maxVisualX = Math.max(0, v.width - b.width);
+    const minVisualY = 0;
+    const maxVisualY = Math.max(0, v.height - b.height);
 
     const visualX = Math.max(minVisualX, Math.min(maxVisualX, targetLeft + offsetX));
     const visualY = Math.max(minVisualY, Math.min(maxVisualY, targetTop + offsetY));
@@ -697,12 +697,28 @@ function drawBoardOnCanvas(ctx, cw, ch, p, rotDeg = 0) {
   const { theme, bgAlpha } = getEffectiveStyle(p);
   const rows = p.board.customRows || [];
 
-  const centerX = ((b.left - vp.left + b.width / 2) / vp.width) * cw;
-  const centerY = ((b.top - vp.top + b.height / 2) / vp.height) * ch;
   const rawW = (rotDeg === 90 ? b.height : b.width);
   const rawH = (rotDeg === 90 ? b.width : b.height);
   const bw = (rawW / vp.width) * cw;
   const bh = (rawH / vp.height) * ch;
+
+  let centerX = ((b.left - vp.left + b.width / 2) / vp.width) * cw;
+  let centerY = ((b.top - vp.top + b.height / 2) / vp.height) * ch;
+
+  // 端に近い場合は隙間なくピタッと吸着させる
+  const snapPx = Math.max(8, cw * 0.012);
+  if (rotDeg === 0) {
+    if (centerX - bw / 2 < snapPx) centerX = bw / 2;
+    if (centerX + bw / 2 > cw - snapPx) centerX = cw - bw / 2;
+    if (centerY - bh / 2 < snapPx) centerY = bh / 2;
+    if (centerY + bh / 2 > ch - snapPx) centerY = ch - bh / 2;
+  } else {
+    // 90度回転時はビジュアル幅=bh, 高さ=bw
+    if (centerX - bh / 2 < snapPx) centerX = bh / 2;
+    if (centerX + bh / 2 > cw - snapPx) centerX = cw - bh / 2;
+    if (centerY - bw / 2 < snapPx) centerY = bw / 2;
+    if (centerY + bw / 2 > ch - snapPx) centerY = ch - bw / 2;
+  }
 
   ctx.save();
   ctx.translate(centerX, centerY);
@@ -711,9 +727,10 @@ function drawBoardOnCanvas(ctx, cw, ch, p, rotDeg = 0) {
 
   ctx.fillStyle = hexToRgba(theme.bg, bgAlpha);
   ctx.fillRect(bx, by, bw, bh);
-  ctx.lineWidth = Math.max(4, bw * 0.015);
+  const borderW = Math.max(4, bw * 0.015);
+  ctx.lineWidth = borderW;
   ctx.strokeStyle = theme.border;
-  ctx.strokeRect(bx, by, bw, bh);
+  ctx.strokeRect(bx + borderW / 2, by + borderW / 2, bw - borderW, bh - borderW);
 
   if (rows.length > 0) {
     const rh = bh / rows.length;
@@ -722,7 +739,7 @@ function drawBoardOnCanvas(ctx, cw, ch, p, rotDeg = 0) {
     ctx.textBaseline = 'middle';
     rows.forEach((r, i) => {
       const y = by + i * rh;
-      ctx.fillStyle = theme.lblBg; ctx.fillRect(bx, y, lw, rh);
+      ctx.fillStyle = theme.lblBg; ctx.fillRect(bx + borderW / 2, y, lw - borderW / 2, rh);
       ctx.strokeStyle = theme.line; ctx.lineWidth = 1.5; ctx.strokeRect(bx, y, bw, rh);
       ctx.beginPath(); ctx.moveTo(bx + lw, y); ctx.lineTo(bx + lw, y + rh); ctx.stroke();
       ctx.fillStyle = theme.lblColor; ctx.fillText(r.label || '', bx + 8, y + rh / 2, lw - 12);
