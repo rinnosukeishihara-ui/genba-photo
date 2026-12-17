@@ -786,7 +786,7 @@ function openGallerySheet() {
   document.getElementById('gallery-sheet').style.display = 'flex';
 }
 
-/* iPhone（写真アプリ保存）＆ Android（共有・クラウド送信）両対応 */
+/* 1枚ずつ共有（iPhoneの写真アプリ保存・Androidの共有シート両対応） */
 async function sharePhoto(idx) {
   const p = currentPhotos[idx];
   if (!p) return;
@@ -802,6 +802,38 @@ async function sharePhoto(idx) {
     }
   } catch (e) {
     if (e.name !== 'AbortError') toast('共有をキャンセルしました');
+  }
+}
+
+/* この工事の写真をまとめて一斉共有（iPhoneの写真アプリ一括保存などに対応） */
+async function shareAllPhotos() {
+  if (!currentPhotos.length) {
+    toast('共有する写真がまだありません');
+    return;
+  }
+  toast(`${currentPhotos.length}枚を準備中...`);
+  try {
+    const files = [];
+    for (let i = 0; i < currentPhotos.length; i++) {
+      const p = currentPhotos[i];
+      const res = await fetch(p.url);
+      const blob = await res.blob();
+      files.push(new File([blob], p.filename, { type: 'image/jpeg' }));
+    }
+
+    if (navigator.canShare && navigator.canShare({ files })) {
+      await navigator.share({
+        files,
+        title: `${currentPhotos.length}枚の現場写真`
+      });
+    } else {
+      downloadAllPhotos();
+      toast('一括共有に非対応のため、順次ダウンロードします');
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      toast('共有をキャンセルしました');
+    }
   }
 }
 
