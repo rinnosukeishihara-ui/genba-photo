@@ -27,7 +27,6 @@ let historyData = {
 let projects = [];
 let sortMode = 'updated';
 let activeProjectId = null;
-let lastScreenBeforeLedger = 'board';
 let pendingPhotoObj = null;
 let orientationLock = localStorage.getItem('simple_kokuban_orient_v1') || 'auto';
 
@@ -140,6 +139,7 @@ function updateOrientationUI() {
     btn.classList.add('locked');
     board.classList.add('rot-90');
   }
+  if (window.__clampCamBoard) setTimeout(window.__clampCamBoard, 220);
 }
 
 function cycleOrientationLock() {
@@ -287,7 +287,6 @@ async function openProject(id) {
   syncBlackboardPreview();
   document.getElementById('list-screen').style.display = 'none';
   document.getElementById('camera-screen').style.display = 'none';
-  document.getElementById('ledger-screen').style.display = 'none';
   document.getElementById('board-screen').style.display = 'flex';
   window.scrollTo(0, 0);
 }
@@ -415,7 +414,6 @@ function goToList() {
   stopCamera();
   document.getElementById('board-screen').style.display = 'none';
   document.getElementById('camera-screen').style.display = 'none';
-  document.getElementById('ledger-screen').style.display = 'none';
   document.getElementById('list-screen').style.display = 'flex';
   renderProjectList();
 }
@@ -430,7 +428,6 @@ async function goToCamera() {
   syncBlackboardPreview();
   updateOrientationUI();
   document.getElementById('board-screen').style.display = 'none';
-  document.getElementById('ledger-screen').style.display = 'none';
   document.getElementById('camera-screen').style.display = 'flex';
   await startCamera();
 }
@@ -441,7 +438,6 @@ function backToBoardEdit() {
   document.getElementById('cam-bottom-bar').style.display = 'flex';
   renderCustomRowsEditor(); renderRecentLabels();
   document.getElementById('camera-screen').style.display = 'none';
-  document.getElementById('ledger-screen').style.display = 'none';
   document.getElementById('board-screen').style.display = 'flex';
 }
 
@@ -457,7 +453,7 @@ async function startCamera() {
 
 function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'environment'; startCamera(); }
 
-/* 四隅リサイズ ＋ 1本指移動 ＋ 2本指ピンチ */
+/* 四隅リサイズ ＋ 1本指移動 ＋ 2本指ピンチ（90°回転時の境界補正つき） */
 (function setupMoveAndResize() {
   const board = document.getElementById('cam-board');
   const handles = document.querySelectorAll('.resize-handle');
@@ -472,11 +468,34 @@ function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'en
   function clampWidth(w) { const vw = vp.getBoundingClientRect().width || window.innerWidth; return Math.round(Math.max(130, Math.min(Math.max(240, vw - 16), w))); }
   function saveWidthToProject(w) { const p = getActiveProject(); if (p) { p.board.width = w; saveProjects(); } }
 
+  function clampPositionToViewport(targetLeft, targetTop) {
+    const v = vp.getBoundingClientRect();
+    const b = board.getBoundingClientRect();
+    const curL = parseFloat(board.style.left) || 0;
+    const curT = parseFloat(board.style.top) || 0;
+    const offsetX = (b.left - v.left) - curL;
+    const offsetY = (b.top - v.top) - curT;
+
+    const minVisualX = 4;
+    const maxVisualX = Math.max(4, v.width - b.width - 4);
+    const minVisualY = 4;
+    const maxVisualY = Math.max(4, v.height - b.height - 4);
+
+    const visualX = Math.max(minVisualX, Math.min(maxVisualX, targetLeft + offsetX));
+    const visualY = Math.max(minVisualY, Math.min(maxVisualY, targetTop + offsetY));
+
+    board.style.left = (visualX - offsetX) + 'px';
+    board.style.top = (visualY - offsetY) + 'px';
+  }
+
   function beginResize(c, cx, cy) {
     mode = 'resize'; corner = c; startX = cx; startY = cy;
     const b = board.getBoundingClientRect(), v = vp.getBoundingClientRect();
-    origLeft = b.left - v.left; origTop = b.top - v.top; origWidth = b.width;
-    origRight = origLeft + b.width; origBottom = origTop + b.height;
+    origLeft = parseFloat(board.style.left) || (b.left - v.left);
+    origTop = parseFloat(board.style.top) || (b.top - v.top);
+    origWidth = board.offsetWidth;
+    origRight = origLeft + board.offsetWidth;
+    origBottom = origTop + board.offsetHeight;
   }
 
   function applyResize(cx) {
@@ -486,12 +505,10 @@ function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'en
     else if (corner === 'sw' || corner === 'nw') nextW = clampWidth(origWidth - dx);
 
     applyCamBoardSize(nextW);
-    const v = vp.getBoundingClientRect(), newB = board.getBoundingClientRect();
     let newLeft = origLeft, newTop = origTop;
     if (corner === 'sw' || corner === 'nw') newLeft = origRight - nextW;
-    if (corner === 'ne' || corner === 'nw') newTop = origBottom - newB.height;
-    board.style.left = Math.max(4, Math.min(v.width - newB.width - 4, newLeft)) + 'px';
-    board.style.top = Math.max(4, Math.min(v.height - newB.height - 4, newTop)) + 'px';
+    if (corner === 'ne' || corner === 'nw') newTop = origBottom - board.offsetHeight;
+    clampPositionToViewport(newLeft, newTop);
   }
 
   handles.forEach(h => {
@@ -502,11 +519,13 @@ function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'en
   board.addEventListener('touchstart', (e) => {
     if (e.target.classList.contains('resize-handle')) return;
     if (e.touches.length === 2) {
-      mode = 'pinch'; pinchStartDist = getTouchDist(e.touches[0], e.touches[1]); pinchStartWidth = board.getBoundingClientRect().width;
+      mode = 'pinch'; pinchStartDist = getTouchDist(e.touches[0], e.touches[1]); pinchStartWidth = board.offsetWidth;
     } else if (e.touches.length === 1 && mode !== 'resize') {
       mode = 'drag';
-      const b = board.getBoundingClientRect(), v = vp.getBoundingClientRect();
-      origLeft = b.left - v.left; origTop = b.top - v.top; startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+      origLeft = parseFloat(board.style.left) || 14;
+      origTop = parseFloat(board.style.top) || 14;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
     }
   }, { passive: true });
 
@@ -514,42 +533,43 @@ function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'en
     if (!mode) return;
     if (mode === 'pinch' && e.touches.length === 2) {
       const dist = getTouchDist(e.touches[0], e.touches[1]);
-      if (pinchStartDist > 0) applyCamBoardSize(clampWidth(pinchStartWidth * (dist / pinchStartDist)));
+      if (pinchStartDist > 0) {
+        applyCamBoardSize(clampWidth(pinchStartWidth * (dist / pinchStartDist)));
+        clampPositionToViewport(parseFloat(board.style.left) || 14, parseFloat(board.style.top) || 14);
+      }
     } else if (mode === 'resize' && e.touches.length === 1) {
       applyResize(e.touches[0].clientX);
     } else if (mode === 'drag' && e.touches.length === 1) {
-      const b = board.getBoundingClientRect(), v = vp.getBoundingClientRect();
-      board.style.left = Math.max(4, Math.min(v.width - b.width - 4, origLeft + (e.touches[0].clientX - startX))) + 'px';
-      board.style.top = Math.max(4, Math.min(v.height - b.height - 4, origTop + (e.touches[0].clientY - startY))) + 'px';
+      clampPositionToViewport(origLeft + (e.touches[0].clientX - startX), origTop + (e.touches[0].clientY - startY));
     }
   }, { passive: true });
 
   window.addEventListener('touchend', () => {
-    if (mode === 'pinch' || mode === 'resize') saveWidthToProject(Math.round(board.getBoundingClientRect().width));
+    if (mode === 'pinch' || mode === 'resize') saveWidthToProject(Math.round(board.offsetWidth));
     mode = null; corner = null;
   });
 
   board.addEventListener('mousedown', (e) => {
     if (e.target.classList.contains('resize-handle')) return;
     mode = 'drag';
-    const b = board.getBoundingClientRect(), v = vp.getBoundingClientRect();
-    origLeft = b.left - v.left; origTop = b.top - v.top; startX = e.clientX; startY = e.clientY;
+    origLeft = parseFloat(board.style.left) || 14;
+    origTop = parseFloat(board.style.top) || 14;
+    startX = e.clientX;
+    startY = e.clientY;
   });
 
   window.addEventListener('mousemove', (e) => {
     if (!mode) return;
     if (mode === 'resize') applyResize(e.clientX);
-    else if (mode === 'drag') {
-      const b = board.getBoundingClientRect(), v = vp.getBoundingClientRect();
-      board.style.left = Math.max(4, Math.min(v.width - b.width - 4, origLeft + (e.clientX - startX))) + 'px';
-      board.style.top = Math.max(4, Math.min(v.height - b.height - 4, origTop + (e.clientY - startY))) + 'px';
-    }
+    else if (mode === 'drag') clampPositionToViewport(origLeft + (e.clientX - startX), origTop + (e.clientY - startY));
   });
 
   window.addEventListener('mouseup', () => {
-    if (mode === 'resize') saveWidthToProject(Math.round(board.getBoundingClientRect().width));
+    if (mode === 'resize') saveWidthToProject(Math.round(board.offsetWidth));
     mode = null; corner = null;
   });
+
+  window.__clampCamBoard = () => clampPositionToViewport(parseFloat(board.style.left) || 14, parseFloat(board.style.top) || 14);
 })();
 
 /* 撮影 → 確認プレビュー（保存 / 再撮影） */
@@ -648,175 +668,6 @@ function drawBoardOnCanvas(ctx, cw, ch, p, rotDeg = 0) {
     });
   }
   ctx.restore();
-}
-
-/* 画面4：A4写真台帳プレビュー */
-function openLedgerScreen() {
-  const p = getActiveProject(); if (!p) return;
-  if (!currentPhotos.length) { toast('台帳に載せる写真がまだありません'); return; }
-  lastScreenBeforeLedger = document.getElementById('camera-screen').style.display === 'flex' ? 'camera' : 'board';
-  stopCamera();
-
-  const orderedPhotos = [...currentPhotos].sort((a, b) => a.createdAt - b.createdAt);
-  const perPage = 3, totalPages = Math.ceil(orderedPhotos.length / perPage);
-  let pagesHtml = '';
-  for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-    const slice = orderedPhotos.slice(pageIdx * perPage, (pageIdx + 1) * perPage);
-    const rowsHtml = slice.map((photo, localIdx) => {
-      const no = pageIdx * perPage + localIdx + 1;
-      const metaRows = (photo.rows && photo.rows.length) ? photo.rows : (p.board.customRows || []).map(r => ({ label: r.label, value: r.value }));
-      return `<div class="ledger-row"><div class="ledger-photo-cell"><img src="${photo.url}"></div><div class="ledger-info-cell"><table class="ledger-info-table"><tr><th>写真番号</th><td>No.${no}</td></tr>${metaRows.map(mr => `<tr><th>${escapeHtml(mr.label || '項目')}</th><td>${escapeHtml(mr.value || '')}</td></tr>`).join('')}<tr><th>撮影日時</th><td>${formatDateTime(photo.createdAt)}</td></tr></table></div></div>`;
-    }).join('');
-    pagesHtml += `<div class="a4-page"><div class="a4-header"><div><div class="a4-title">写真台帳</div><div class="a4-project-name">工事・業務名：${escapeHtml(p.name)}</div></div><div class="a4-page-meta">作成日：${todayStr()}<br>ページ：${pageIdx + 1} / ${totalPages}</div></div>${rowsHtml}</div>`;
-  }
-  document.getElementById('ledger-pages-container').innerHTML = pagesHtml;
-  document.getElementById('list-screen').style.display = 'none';
-  document.getElementById('board-screen').style.display = 'none';
-  document.getElementById('camera-screen').style.display = 'none';
-  document.getElementById('ledger-screen').style.display = 'flex';
-  window.scrollTo(0, 0);
-}
-
-function closeLedgerScreen() {
-  document.getElementById('ledger-screen').style.display = 'none';
-  if (lastScreenBeforeLedger === 'camera') goToCamera();
-  else document.getElementById('board-screen').style.display = 'flex';
-}
-
-/* A4写真台帳をJPG画像として生成・保存（1ページ3枚） */
-async function downloadLedgerAsJpg() {
-  const p = getActiveProject(); if (!p) return;
-  if (!currentPhotos.length) { toast('台帳に載せる写真がまだありません'); return; }
-  toast('JPG画像を生成中...');
-
-  const orderedPhotos = [...currentPhotos].sort((a, b) => a.createdAt - b.createdAt);
-  const perPage = 3, totalPages = Math.ceil(orderedPhotos.length / perPage);
-  const W = 1240, H = 1754, pad = 64;
-
-  const loadImg = (src) => new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-
-  for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-    const canvas = document.createElement('canvas');
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.textBaseline = 'top';
-    ctx.fillText('写真台帳', pad, pad);
-
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`工事・業務名：${p.name || ''}`, pad, pad + 48);
-
-    ctx.font = '18px sans-serif';
-    ctx.fillStyle = '#334155';
-    ctx.textAlign = 'right';
-    ctx.fillText(`作成日：${todayStr()}`, W - pad, pad + 12);
-    ctx.fillText(`ページ：${pageIdx + 1} / ${totalPages}`, W - pad, pad + 42);
-    ctx.textAlign = 'left';
-
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(pad, pad + 88);
-    ctx.lineTo(W - pad, pad + 88);
-    ctx.stroke();
-
-    const slice = orderedPhotos.slice(pageIdx * perPage, (pageIdx + 1) * perPage);
-    const startY = pad + 112;
-    const gap = 24;
-    const rowH = Math.floor(((H - startY - pad) - gap * (perPage - 1)) / perPage);
-    const photoW = Math.floor((W - pad * 2) * 0.6);
-    const infoX = pad + photoW;
-    const infoW = (W - pad * 2) - photoW;
-
-    for (let i = 0; i < slice.length; i++) {
-      const photo = slice[i];
-      const no = pageIdx * perPage + i + 1;
-      const y = startY + i * (rowH + gap);
-
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(pad, y, W - pad * 2, rowH);
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(pad + 1, y + 1, photoW - 2, rowH - 2);
-
-      const img = await loadImg(photo.url);
-      if (img) {
-        const innerPad = 10;
-        const scale = Math.min((photoW - innerPad * 2) / img.width, (rowH - innerPad * 2) / img.height);
-        const dw = img.width * scale, dh = img.height * scale;
-        ctx.drawImage(img, pad + (photoW - dw) / 2, y + (rowH - dh) / 2, dw, dh);
-      }
-
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(infoX, y);
-      ctx.lineTo(infoX, y + rowH);
-      ctx.stroke();
-
-      const metaRows = [
-        { label: '写真番号', value: `No.${no}` },
-        ...((photo.rows && photo.rows.length) ? photo.rows : (p.board.customRows || []).map(r => ({ label: r.label, value: r.value }))),
-        { label: '撮影日時', value: formatDateTime(photo.createdAt) }
-      ];
-
-      const cellH = rowH / metaRows.length;
-      const lblW = Math.floor(infoW * 0.34);
-
-      metaRows.forEach((mr, rIdx) => {
-        const ry = y + rIdx * cellH;
-        ctx.fillStyle = '#f1f5f9';
-        ctx.fillRect(infoX + 1, ry, lblW - 1, cellH);
-
-        if (rIdx > 0) {
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(infoX, ry);
-          ctx.lineTo(infoX + infoW, ry);
-          ctx.stroke();
-        }
-
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(infoX + lblW, ry);
-        ctx.lineTo(infoX + lblW, ry + cellH);
-        ctx.stroke();
-
-        const fs = Math.min(20, Math.max(13, Math.floor(cellH * 0.34)));
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `bold ${fs}px sans-serif`;
-        ctx.fillText(mr.label || '', infoX + 10, ry + cellH / 2, lblW - 16);
-
-        ctx.font = `${fs}px sans-serif`;
-        ctx.fillText(mr.value || '', infoX + lblW + 10, ry + cellH / 2, infoW - lblW - 18);
-      });
-    }
-
-    const url = canvas.toDataURL('image/jpeg', 0.92);
-    const a = document.createElement('a');
-    a.href = url;
-    const safeName = (p.name || 'daicho').replace(/[\\/:*?"<>|]/g, '_');
-    a.download = `${safeName}_台帳_p${pageIdx + 1}.jpg`;
-    a.click();
-
-    if (pageIdx < totalPages - 1) await new Promise(r => setTimeout(r, 400));
-  }
-
-  toast(`台帳JPG（${totalPages}枚）を保存しました`);
 }
 
 function updatePhotoCountUI() {
