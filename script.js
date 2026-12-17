@@ -205,7 +205,7 @@ async function switchBackLens() {
   currentBackLensIdx = (currentBackLensIdx + 1) % backVideoDevices.length;
   updateLensBtnLabel();
   setZoom(1);
-  await startCamera(backVideoDevices[currentBackLensIdx].deviceId);
+  await startCamera(backVideoDevices[currentBackLensIdx].deviceId, true);
   const dev = backVideoDevices[currentBackLensIdx];
   toast(`レンズ切替: ${dev.label || ('背面カメラ ' + (currentBackLensIdx + 1))}`);
 }
@@ -505,18 +505,41 @@ function backToBoardEdit() {
 
 function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
 
-async function startCamera(specificDeviceId = null) {
+/* Android背面カメラが真っ暗な場合に別レンズを自動で試す起動処理 */
+async function startCamera(specificDeviceId = null, skipAutoRetry = false) {
   stopCamera();
-  const videoConstraints = specificDeviceId
-    ? { deviceId: { exact: specificDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-    : { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } };
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
-    document.getElementById('video').srcObject = stream;
-    await detectBackLenses();
-  } catch (e) {
-    alert('カメラを起動できませんでした。ブラウザのカメラ許可設定をご確認ください。');
+  const video = document.getElementById('video');
+  const candidates = specificDeviceId
+    ? [{ deviceId: { exact: specificDeviceId } }]
+    : [
+        { facingMode: { exact: facingMode } },
+        { facingMode: { ideal: facingMode } },
+        true
+      ];
+
+  for (const videoConstraint of candidates) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      await detectBackLenses();
+
+      // 背面カメラで映像サイズが0のままなら、別の背面レンズを自動で試す
+      if (!skipAutoRetry && facingMode === 'environment' && backVideoDevices.length >= 2) {
+        await new Promise(r => setTimeout(r, 1200));
+        if (video.videoWidth === 0 || video.videoHeight === 0) {
+          currentBackLensIdx = (currentBackLensIdx + 1) % backVideoDevices.length;
+          updateLensBtnLabel();
+          toast('別レンズで再接続中...');
+          await startCamera(backVideoDevices[currentBackLensIdx].deviceId, true);
+        }
+      }
+      return;
+    } catch (e) {
+      // 次の条件で再試行
+    }
   }
+  alert('カメラを起動できませんでした。他のアプリを閉じて、ブラウザのカメラ許可設定をご確認ください。');
 }
 
 function flipCamera() {
