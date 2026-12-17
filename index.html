@@ -199,7 +199,6 @@
       padding: 14px 16px;
     }
 
-    /* 黒板変更＆背景色切替バー */
     .template-bar {
       display: flex;
       justify-content: space-between;
@@ -230,11 +229,6 @@
       box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
     }
 
-    .btn-change-board:active {
-      transform: scale(0.96);
-    }
-
-    /* 背景色セレクター（緑・白・黒・黄色） */
     .color-bar {
       display: flex;
       align-items: center;
@@ -272,17 +266,12 @@
       border: 2px solid #475569;
       background: #0f172a;
       color: #fff;
-      transition: transform 0.08s, border-color 0.15s;
     }
 
     .color-btn.active {
       border-color: var(--accent);
       background: rgba(245, 158, 11, 0.18);
       color: #fde68a;
-    }
-
-    .color-btn:active {
-      transform: scale(0.94);
     }
 
     .color-dot {
@@ -293,7 +282,7 @@
       display: inline-block;
     }
 
-    /* 黒板プレビュー本体 */
+    /* 黒板プレビュー本体（横線は自動描画） */
     .blackboard-box {
       border-radius: 4px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -315,7 +304,7 @@
     }
 
     .blackboard-box td.lbl {
-      width: 96px;
+      width: 98px;
       text-align: center;
       font-weight: 800;
       font-size: 13px;
@@ -325,61 +314,196 @@
       font-weight: 700;
     }
 
-    /* 編集フォーム */
+    /* 項目編集カード */
     .edit-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
+      margin-bottom: 14px;
     }
 
     .edit-section-title {
       font-size: 14px;
       font-weight: 800;
       color: var(--accent);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* カスタム行エディタ（並べ替え・編集・削除・履歴チップ） */
+    .row-editor-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .row-editor-head {
       display: flex;
       align-items: center;
       gap: 6px;
-    }
-
-    .field {
-      margin-bottom: 16px;
-    }
-
-    .field:last-child {
-      margin-bottom: 0;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
       margin-bottom: 6px;
-      font-weight: 700;
     }
 
-    .field input, .field textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 8px;
+    .row-order-num {
+      background: #334155;
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 900;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .row-label-input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      border-radius: 6px;
       border: 1px solid #475569;
-      background: #0f172a;
+      background: #1e293b;
+      color: #fde68a;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .row-ctrl-btn {
+      background: #334155;
       color: #fff;
-      font-size: 15px;
+      border: none;
+      border-radius: 6px;
+      width: 30px;
+      height: 28px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .row-ctrl-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .row-ctrl-btn.del {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    .row-val-input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 14px;
       font-family: inherit;
     }
 
-    .field input:focus, .field textarea:focus {
+    .row-val-input:focus, .row-label-input:focus {
       outline: none;
       border-color: var(--accent);
+    }
+
+    .row-history-wrap {
+      margin-top: 7px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .history-label {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-right: 2px;
+    }
+
+    .history-chip {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .history-chip:active {
+      background: var(--accent);
+      color: #000;
+    }
+
+    /* 項目追加エリア */
+    .add-row-box {
+      background: #0f172a;
+      border: 1px dashed #475569;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .add-row-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .add-row-sub-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 10px 0 6px;
+    }
+
+    .add-row-input-wrap {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .add-row-input-wrap input {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .btn-add-row {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     .chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 8px;
     }
 
     .chip {
@@ -387,10 +511,16 @@
       color: #fff;
       border: 1px solid #475569;
       border-radius: 6px;
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .chip.featured {
+      background: rgba(37, 99, 235, 0.28);
+      border-color: #60a5fa;
+      color: #dbeafe;
     }
 
     .chip:active {
@@ -398,7 +528,6 @@
       color: #000;
     }
 
-    /* 下部固定アクションバー */
     .bottom-action-bar {
       position: fixed;
       bottom: 0;
@@ -432,9 +561,7 @@
       box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
     }
 
-    /* =========================
-       テンプレート選択シート（10種）
-    ========================= */
+    /* テンプレート選択シート */
     .tpl-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -505,6 +632,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: none;
     }
 
     video {
@@ -521,6 +649,7 @@
       font-size: 11px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
       touch-action: none;
+      user-select: none;
       cursor: move;
       z-index: 10;
     }
@@ -531,15 +660,36 @@
     }
 
     #cam-board td {
-      padding: 4px 6px;
+      padding: 0.35em 0.5em;
       line-height: 1.25;
       word-break: break-all;
     }
 
     #cam-board td.lbl {
-      width: 58px;
+      width: 28%;
       text-align: center;
       font-weight: 700;
+    }
+
+    #resize-handle {
+      position: absolute;
+      right: -10px;
+      bottom: -10px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: nwse-resize;
+      touch-action: none;
+      z-index: 12;
     }
 
     .cam-bottom-bar {
@@ -614,6 +764,28 @@
       padding: 18px;
       width: 100%;
       max-width: 400px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
     }
 
     .sheet {
@@ -760,13 +932,11 @@
   </div>
 
   <div class="board-container">
-    <!-- 黒板変更（テンプレート切替）バー -->
     <div class="template-bar">
       <div class="current-tpl-badge" id="current-tpl-label">種類: 1. 標準グリーン（定番）</div>
       <button class="btn-change-board" onclick="openTemplateSheet()">🎨 黒板変更</button>
     </div>
 
-    <!-- 背景色切替バー（緑・白・黒・黄色） -->
     <div class="color-bar">
       <span class="color-bar-label">背景色</span>
       <div class="color-options">
@@ -785,51 +955,54 @@
       </div>
     </div>
 
-    <!-- リアルタイム黒板プレビュー -->
+    <!-- リアルタイム黒板プレビュー（横線は自動で描画） -->
     <div class="blackboard-box" id="preview-board-box">
       <table id="preview-board-table"></table>
     </div>
 
-    <!-- 黒板編集フォーム -->
+    <!-- 項目＆順番カスタムエディタ -->
     <div class="edit-card">
-      <div class="edit-section-title">✏️ 黒板の文字を編集（自動保存）</div>
-
-      <div class="field">
-        <label id="lbl-in-project">工事名</label>
-        <input type="text" id="edit-project" oninput="onEditProjectName(this.value)" placeholder="工事名を入力">
+      <div class="edit-section-title">
+        <span>✏️ 黒板の項目・順番を編集（横線自動）</span>
       </div>
 
-      <div class="field" id="field-work">
-        <label id="lbl-in-work">工種・内容</label>
-        <input type="text" id="edit-work" oninput="onEditBoard('work', this.value)" placeholder="例: 現況確認 / 基準点測量">
-        <div class="chips" id="chips-work"></div>
-      </div>
+      <div id="custom-rows-editor"></div>
 
-      <div class="field" id="field-place">
-        <label id="lbl-in-place">測点・場所</label>
-        <input type="text" id="edit-place" oninput="onEditBoard('place', this.value)" placeholder="例: No.1 / 北側境界">
-        <div class="chips" id="chips-place"></div>
-      </div>
+      <!-- 新しい項目を追加するエリア -->
+      <div class="add-row-box">
+        <div class="add-row-title">＋ 新しい項目を黒板に追加</div>
+        <div class="add-row-input-wrap">
+          <input type="text" id="new-row-label" placeholder="例: 天候、立会者、設計値、実測値...">
+          <button type="button" class="btn-add-row" onclick="addCustomRowFromInput()">＋ 追加</button>
+        </div>
 
-      <div class="field" id="field-memo">
-        <label id="lbl-in-memo">備考・メモ</label>
-        <textarea rows="2" id="edit-memo" oninput="onEditBoard('memo', this.value)" placeholder="例: 施工前 遠景"></textarea>
-        <div class="chips" id="chips-memo"></div>
-      </div>
+        <!-- よく使う項目（業務名・工事名・遠景・近景を先頭に配置） -->
+        <div class="chips">
+          <button type="button" class="chip featured" onclick="quickAddRow('業務名')">＋ 業務名</button>
+          <button type="button" class="chip featured" onclick="quickAddRow('工事名')">＋ 工事名</button>
+          <button type="button" class="chip featured" onclick="quickAddRow('遠景')">＋ 遠景</button>
+          <button type="button" class="chip featured" onclick="quickAddRow('近景')">＋ 近景</button>
+          <button type="button" class="chip" onclick="quickAddRow('工種')">＋ 工種</button>
+          <button type="button" class="chip" onclick="quickAddRow('測点')">＋ 測点</button>
+          <button type="button" class="chip" onclick="quickAddRow('撮影区分')">＋ 撮影区分</button>
+          <button type="button" class="chip" onclick="quickAddRow('天候')">＋ 天候</button>
+          <button type="button" class="chip" onclick="quickAddRow('立会者')">＋ 立会者</button>
+          <button type="button" class="chip" onclick="quickAddRow('設計値')">＋ 設計値</button>
+          <button type="button" class="chip" onclick="quickAddRow('実測値')">＋ 実測値</button>
+          <button type="button" class="chip" onclick="quickAddRow('備考')">＋ 備考</button>
+          <button type="button" class="chip" onclick="quickAddRow('撮影日')">＋ 撮影日</button>
+          <button type="button" class="chip" onclick="quickAddRow('施工者')">＋ 施工者</button>
+        </div>
 
-      <div class="field" id="field-date">
-        <label id="lbl-in-date">撮影日</label>
-        <input type="text" id="edit-date" oninput="onEditBoard('date', this.value)" placeholder="YYYY/MM/DD">
-      </div>
-
-      <div class="field" id="field-company">
-        <label id="lbl-in-company">施工者・会社名</label>
-        <input type="text" id="edit-company" oninput="onEditBoard('company', this.value)" placeholder="例: 株式会社〇〇">
+        <!-- 最近使った項目（見出し名）の履歴 -->
+        <div id="recent-labels-area" style="display:none;">
+          <div class="add-row-sub-title">🕒 最近使った項目</div>
+          <div class="chips" id="recent-labels-chips"></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 下部固定ボタン：カメラへ進む -->
   <div class="bottom-action-bar">
     <button class="btn-primary-full" onclick="goToCamera()">📷 この黒板でカメラ撮影へ</button>
   </div>
@@ -852,7 +1025,7 @@
 <div id="camera-screen">
   <div class="app-header">
     <button class="pill-btn" onclick="backToBoardEdit()">← 黒板編集へ</button>
-    <span style="font-size:12px; color:#cbd5e1; font-weight:700;">黒板は指で移動できます</span>
+    <span style="font-size:11px; color:#cbd5e1; font-weight:700;">移動:ドラッグ / サイズ:2本指or右下↘</span>
     <button class="pill-btn" onclick="flipCamera()">🔄 反転</button>
   </div>
 
@@ -861,6 +1034,7 @@
 
     <div id="cam-board">
       <table id="cam-board-table"></table>
+      <div id="resize-handle" title="ドラッグでサイズ変更">↘</div>
     </div>
   </div>
 
@@ -888,9 +1062,6 @@
 </div>
 
 <script>
-  /* =========================
-     4色の背景色テーマ（緑・白・黒・黄色）
-  ========================= */
   const COLOR_THEMES = {
     green: {
       label: '緑',
@@ -930,9 +1101,6 @@
     }
   };
 
-  /* =========================
-     10種類の黒板テンプレート定義
-  ========================= */
   const BOARD_TEMPLATES = [
     {
       id: 'green_std',
@@ -1081,10 +1249,17 @@
     }
   ];
 
-  const PRESETS = {
-    work: ['現況確認', '基準点測量', '境界確認', '着工前', '施工中', '完了確認'],
-    place: ['No.1', 'No.2', 'No.3', '境界点1', '東側', '西側', '南側', '北側'],
-    memo: ['遠景', '近景', '全景', '寸法確認', '異常なし']
+  // 最近使った履歴（見出し名＆項目ごとの入力値）
+  const HISTORY_KEY = 'simple_kokuban_history_v1';
+  let historyData = {
+    labels: ['業務名', '工事名', '遠景', '近景'],
+    valuesByLabel: {
+      '撮影区分': ['遠景', '近景', '全景'],
+      '遠近・状況': ['遠景', '近景', '観測状況'],
+      '備考・メモ': ['遠景', '近景'],
+      '備考': ['遠景', '近景'],
+      '天候': ['晴', '曇', '雨']
+    }
   };
 
   let projects = [];
@@ -1133,8 +1308,71 @@
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
+  /* 履歴データの読み書き */
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.labels)) historyData.labels = parsed.labels;
+        if (parsed.valuesByLabel && typeof parsed.valuesByLabel === 'object') {
+          historyData.valuesByLabel = parsed.valuesByLabel;
+        }
+      }
+    } catch (e) { console.error(e); }
+  }
+
+  function saveHistory() {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(historyData));
+  }
+
+  function recordLabelHistory(label) {
+    const trimmed = (label || '').trim();
+    if (!trimmed) return;
+    historyData.labels = [trimmed, ...historyData.labels.filter(l => l !== trimmed)].slice(0, 12);
+    saveHistory();
+  }
+
+  function recordValueHistory(label, val) {
+    const lbl = (label || '').trim();
+    const v = (val || '').trim();
+    if (!lbl || !v) return;
+    if (!historyData.valuesByLabel[lbl]) historyData.valuesByLabel[lbl] = [];
+    historyData.valuesByLabel[lbl] = [v, ...historyData.valuesByLabel[lbl].filter(item => item !== v)].slice(0, 8);
+    saveHistory();
+  }
+
+  function renderRecentLabels() {
+    const area = document.getElementById('recent-labels-area');
+    const wrap = document.getElementById('recent-labels-chips');
+    if (!historyData.labels.length) {
+      area.style.display = 'none';
+      return;
+    }
+    area.style.display = 'block';
+    wrap.innerHTML = historyData.labels.map(lbl => `
+      <button type="button" class="chip" onclick="quickAddRow('${escapeHtml(lbl).replace(/'/g, "\\'")}')">＋ ${escapeHtml(lbl)}</button>
+    `).join('');
+  }
+
   function getTemplateById(id) {
     return BOARD_TEMPLATES.find(t => t.id === id) || BOARD_TEMPLATES[0];
+  }
+
+  function buildRowsFromTemplate(p, tpl) {
+    return tpl.rows.map((r, idx) => ({
+      id: `row_${r.key}_${idx}`,
+      key: r.key,
+      label: r.label,
+      value: r.key === 'project' ? (p.name || '') : (p.board[r.key] || (r.key === 'date' ? todayStr() : ''))
+    }));
+  }
+
+  function ensureProjectCustomRows(p) {
+    if (!p.board.customRows || !Array.isArray(p.board.customRows) || p.board.customRows.length === 0) {
+      const tpl = getTemplateById(p.board.templateId);
+      p.board.customRows = buildRowsFromTemplate(p, tpl);
+    }
   }
 
   function getEffectiveStyle(p) {
@@ -1230,9 +1468,11 @@
             place: 'No.1',
             memo: '遠景',
             date: todayStr(),
-            company: ''
+            company: '',
+            width: 235
           }
         }];
+        ensureProjectCustomRows(projects[0]);
         saveProjects();
       }
       const savedSort = localStorage.getItem('simple_kokuban_sort_v1');
@@ -1317,9 +1557,11 @@
         place: 'No.1',
         memo: '遠景',
         date: todayStr(),
-        company: ''
+        company: '',
+        width: 235
       }
     };
+    ensureProjectCustomRows(newProj);
     projects.push(newProj);
     saveProjects();
     closeModal('new-project-modal');
@@ -1338,7 +1580,7 @@
   }
 
   /* =========================
-     画面2：黒板確認・編集画面
+     画面2：黒板確認・編集画面（自由追加・並べ替え・履歴）
   ========================= */
   function getActiveProject() {
     return projects.find(p => p.id === activeProjectId);
@@ -1352,11 +1594,6 @@
     saveProjects();
   }
 
-  function getBoardValueByKey(p, key) {
-    if (key === 'project') return p.name || '';
-    return p.board[key] || '';
-  }
-
   async function openProject(id) {
     activeProjectId = id;
     const p = getActiveProject();
@@ -1364,32 +1601,155 @@
 
     if (!p.board.templateId) p.board.templateId = 'green_std';
     if (!p.board.color) p.board.color = 'green';
-    if (!p.board.date) p.board.date = todayStr();
-    if (p.board.company === undefined) p.board.company = '';
+    if (!p.board.width) p.board.width = 235;
+    ensureProjectCustomRows(p);
 
     currentPhotos = await getPhotosByProject(id);
     updatePhotoCountUI();
 
-    document.getElementById('edit-project').value = p.name;
-    document.getElementById('edit-work').value = p.board.work || '';
-    document.getElementById('edit-place').value = p.board.place || '';
-    document.getElementById('edit-memo').value = p.board.memo || '';
-    document.getElementById('edit-date').value = p.board.date || todayStr();
-    document.getElementById('edit-company').value = p.board.company || '';
-
-    ['work', 'place', 'memo'].forEach(k => {
-      const wrap = document.getElementById(`chips-${k}`);
-      wrap.innerHTML = PRESETS[k].map(item =>
-        `<button type="button" class="chip" onclick="selectPreset('${k}', '${item}')">${item}</button>`
-      ).join('');
-    });
-
+    renderCustomRowsEditor();
+    renderRecentLabels();
     syncBlackboardPreview();
 
     document.getElementById('list-screen').style.display = 'none';
     document.getElementById('camera-screen').style.display = 'none';
     document.getElementById('board-screen').style.display = 'flex';
     window.scrollTo(0, 0);
+  }
+
+  function renderCustomRowsEditor() {
+    const p = getActiveProject();
+    if (!p) return;
+    const rows = p.board.customRows || [];
+    const wrap = document.getElementById('custom-rows-editor');
+
+    wrap.innerHTML = rows.map((row, idx) => {
+      const valHistory = historyData.valuesByLabel[(row.label || '').trim()] || [];
+      const historyHtml = valHistory.length > 0 ? `
+        <div class="row-history-wrap">
+          <span class="history-label">🕒 最近の入力:</span>
+          ${valHistory.map(v => `
+            <button type="button" class="history-chip" onclick="applyHistoryValue(${idx}, '${escapeHtml(v).replace(/'/g, "\\'")}')">${escapeHtml(v)}</button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      return `
+        <div class="row-editor-item">
+          <div class="row-editor-head">
+            <span class="row-order-num">${idx + 1}</span>
+            <input type="text" class="row-label-input" value="${escapeHtml(row.label)}" placeholder="項目名" oninput="updateRowLabel(${idx}, this.value)" onblur="commitRowLabelHistory(${idx})">
+            <button type="button" class="row-ctrl-btn" title="上へ" ${idx === 0 ? 'disabled' : ''} onclick="moveRow(${idx}, -1)">↑</button>
+            <button type="button" class="row-ctrl-btn" title="下へ" ${idx === rows.length - 1 ? 'disabled' : ''} onclick="moveRow(${idx}, 1)">↓</button>
+            <button type="button" class="row-ctrl-btn del" title="削除" onclick="removeRow(${idx})">✕</button>
+          </div>
+          <input type="text" class="row-val-input" value="${escapeHtml(row.value)}" placeholder="${escapeHtml(row.label)} の内容を入力..." oninput="updateRowValue(${idx}, this.value)" onblur="commitRowValueHistory(${idx})">
+          ${historyHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateRowLabel(idx, val) {
+    const p = getActiveProject();
+    if (!p || !p.board.customRows[idx]) return;
+    p.board.customRows[idx].label = val;
+    touchProjectUpdated();
+    syncBlackboardPreview();
+  }
+
+  function commitRowLabelHistory(idx) {
+    const p = getActiveProject();
+    if (!p || !p.board.customRows[idx]) return;
+    recordLabelHistory(p.board.customRows[idx].label);
+    renderRecentLabels();
+  }
+
+  function updateRowValue(idx, val) {
+    const p = getActiveProject();
+    if (!p || !p.board.customRows[idx]) return;
+    p.board.customRows[idx].value = val;
+    if (p.board.customRows[idx].key === 'project') {
+      p.name = val;
+    }
+    touchProjectUpdated();
+    syncBlackboardPreview();
+  }
+
+  function commitRowValueHistory(idx) {
+    const p = getActiveProject();
+    if (!p || !p.board.customRows[idx]) return;
+    const row = p.board.customRows[idx];
+    recordValueHistory(row.label, row.value);
+    renderCustomRowsEditor();
+  }
+
+  function applyHistoryValue(idx, val) {
+    const p = getActiveProject();
+    if (!p || !p.board.customRows[idx]) return;
+    const row = p.board.customRows[idx];
+    row.value = val;
+    if (row.key === 'project') p.name = val;
+    recordValueHistory(row.label, val);
+    touchProjectUpdated();
+    renderCustomRowsEditor();
+    syncBlackboardPreview();
+  }
+
+  function moveRow(idx, dir) {
+    const p = getActiveProject();
+    if (!p) return;
+    const rows = p.board.customRows;
+    const target = idx + dir;
+    if (target < 0 || target >= rows.length) return;
+    const temp = rows[idx];
+    rows[idx] = rows[target];
+    rows[target] = temp;
+    touchProjectUpdated();
+    renderCustomRowsEditor();
+    syncBlackboardPreview();
+  }
+
+  function removeRow(idx) {
+    const p = getActiveProject();
+    if (!p) return;
+    if (p.board.customRows.length <= 1) {
+      toast('最低1行は必要です');
+      return;
+    }
+    p.board.customRows.splice(idx, 1);
+    touchProjectUpdated();
+    renderCustomRowsEditor();
+    syncBlackboardPreview();
+  }
+
+  function addCustomRowFromInput() {
+    const input = document.getElementById('new-row-label');
+    const label = input.value.trim();
+    if (!label) {
+      toast('追加する項目名を入力してください');
+      return;
+    }
+    quickAddRow(label);
+    input.value = '';
+  }
+
+  function quickAddRow(label) {
+    const p = getActiveProject();
+    if (!p) return;
+    const defaultValue = label.includes('日') ? todayStr() : '';
+    p.board.customRows.push({
+      id: 'row_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      key: 'custom',
+      label,
+      value: defaultValue
+    });
+    recordLabelHistory(label);
+    touchProjectUpdated();
+    renderCustomRowsEditor();
+    renderRecentLabels();
+    syncBlackboardPreview();
+    toast(`「${label}」を追加しました`);
   }
 
   function changeBoardColor(colorKey) {
@@ -1402,70 +1762,61 @@
     if (theme) toast(`背景色を「${theme.label}」に変更しました`);
   }
 
+  function applyCamBoardSize(widthPx) {
+    const camBoard = document.getElementById('cam-board');
+    camBoard.style.width = widthPx + 'px';
+    const fontSize = Math.max(8, Math.min(20, Math.round(widthPx * 0.047)));
+    camBoard.style.fontSize = fontSize + 'px';
+  }
+
   function syncBlackboardPreview() {
     const p = getActiveProject();
     if (!p) return;
+    ensureProjectCustomRows(p);
     const { tpl, colorKey, theme, bgAlpha } = getEffectiveStyle(p);
     const bgColor = hexToRgba(theme.bg, bgAlpha);
+    const rows = p.board.customRows;
 
-    document.getElementById('current-tpl-label').textContent = `種類: ${tpl.name}`;
+    document.getElementById('current-tpl-label').textContent = `種類: ${tpl.name}（${rows.length}行）`;
 
-    // 背景色ボタンの選択状態を更新
     document.querySelectorAll('.color-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.color === colorKey);
     });
 
-    // 編集フォームのラベルと表示項目をテンプレートに合わせて同期
-    const allKeys = ['project', 'work', 'place', 'memo', 'date', 'company'];
-    const activeKeys = tpl.rows.map(r => r.key);
-    allKeys.forEach(k => {
-      const rowDef = tpl.rows.find(r => r.key === k);
-      const lblEl = document.getElementById(`lbl-in-${k}`);
-      if (lblEl && rowDef) lblEl.textContent = rowDef.label;
-      if (k !== 'project') {
-        const fieldWrap = document.getElementById(`field-${k}`);
-        if (fieldWrap) fieldWrap.style.display = activeKeys.includes(k) ? 'block' : 'none';
-      }
-    });
-
-    // 画面2の大きな黒板プレビューを描画
     const prevBox = document.getElementById('preview-board-box');
     prevBox.style.background = bgColor;
     prevBox.style.border = `4px solid ${theme.border}`;
     prevBox.style.color = theme.textColor;
 
-    const prevTable = document.getElementById('preview-board-table');
-    prevTable.innerHTML = tpl.rows.map(r => `
+    document.getElementById('preview-board-table').innerHTML = rows.map(r => `
       <tr>
         <td class="lbl" style="border:1px solid ${theme.line}; background:${theme.lblBg}; color:${theme.lblColor};">
-          ${escapeHtml(r.label)}
+          ${escapeHtml(r.label || ' ')}
         </td>
         <td class="val" style="border:1px solid ${theme.line}; color:${theme.textColor};">
-          ${escapeHtml(getBoardValueByKey(p, r.key) || ' ')}
+          ${escapeHtml(r.value || ' ')}
         </td>
       </tr>
     `).join('');
 
-    // 画面3のカメラ用黒板も同時に描画
     const camBoard = document.getElementById('cam-board');
     camBoard.style.background = bgColor;
     camBoard.style.border = `3px solid ${theme.border}`;
     camBoard.style.color = theme.textColor;
+    applyCamBoardSize(p.board.width || 235);
 
-    const camTable = document.getElementById('cam-board-table');
-    camTable.innerHTML = tpl.rows.map(r => `
+    document.getElementById('cam-board-table').innerHTML = rows.map(r => `
       <tr>
         <td class="lbl" style="border:1px solid ${theme.line}; background:${theme.lblBg}; color:${theme.lblColor};">
-          ${escapeHtml(r.label)}
+          ${escapeHtml(r.label || ' ')}
         </td>
         <td style="border:1px solid ${theme.line}; color:${theme.textColor}; font-weight:700;">
-          ${escapeHtml(getBoardValueByKey(p, r.key) || ' ')}
+          ${escapeHtml(r.value || ' ')}
         </td>
       </tr>
     `).join('');
   }
 
-  /* テンプレート選択シートを開く */
   function openTemplateSheet() {
     const p = getActiveProject();
     if (!p) return;
@@ -1501,31 +1852,12 @@
     if (tpl.defaultColor) {
       p.board.color = tpl.defaultColor;
     }
+    p.board.customRows = buildRowsFromTemplate(p, tpl);
     touchProjectUpdated();
+    renderCustomRowsEditor();
     syncBlackboardPreview();
     closeSheet('template-sheet');
-    toast(`「${tpl.name}」に変更しました`);
-  }
-
-  function onEditProjectName(val) {
-    const p = getActiveProject();
-    if (!p) return;
-    p.name = val;
-    touchProjectUpdated();
-    syncBlackboardPreview();
-  }
-
-  function onEditBoard(key, val) {
-    const p = getActiveProject();
-    if (!p) return;
-    p.board[key] = val;
-    touchProjectUpdated();
-    syncBlackboardPreview();
-  }
-
-  function selectPreset(key, val) {
-    document.getElementById(`edit-${key}`).value = val;
-    onEditBoard(key, val);
+    toast(`「${tpl.name}」の項目セットを反映しました`);
   }
 
   function goToList() {
@@ -1540,6 +1872,13 @@
      画面3：カメラ撮影画面
   ========================= */
   async function goToCamera() {
+    const p = getActiveProject();
+    if (p && p.board.customRows) {
+      p.board.customRows.forEach(r => {
+        recordLabelHistory(r.label);
+        recordValueHistory(r.label, r.value);
+      });
+    }
     syncBlackboardPreview();
     document.getElementById('board-screen').style.display = 'none';
     document.getElementById('camera-screen').style.display = 'flex';
@@ -1548,6 +1887,8 @@
 
   function backToBoardEdit() {
     stopCamera();
+    renderCustomRowsEditor();
+    renderRecentLabels();
     document.getElementById('camera-screen').style.display = 'none';
     document.getElementById('board-screen').style.display = 'flex';
   }
@@ -1577,42 +1918,134 @@
     startCamera();
   }
 
-  /* 黒板ドラッグ移動 */
-  (function setupDrag() {
+  /* 黒板の移動＆サイズ変更 */
+  (function setupMoveAndResize() {
     const board = document.getElementById('cam-board');
+    const handle = document.getElementById('resize-handle');
     const vp = document.getElementById('viewport');
-    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
 
-    const down = (x, y) => {
-      dragging = true;
+    let mode = null;
+    let startX = 0, startY = 0;
+    let origLeft = 0, origTop = 0, origWidth = 235;
+    let pinchStartDist = 0, pinchStartWidth = 235;
+
+    function getTouchDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    function clampWidth(w) {
+      const vpWidth = vp.getBoundingClientRect().width || window.innerWidth;
+      return Math.round(Math.max(135, Math.min(Math.max(240, vpWidth - 20), w)));
+    }
+
+    function saveWidthToProject(w) {
+      const p = getActiveProject();
+      if (p) {
+        p.board.width = w;
+        saveProjects();
+      }
+    }
+
+    function keepInsideViewport() {
+      const v = vp.getBoundingClientRect();
+      const b = board.getBoundingClientRect();
+      let curL = parseFloat(board.style.left) || (b.left - v.left);
+      let curT = parseFloat(board.style.top) || (b.top - v.top);
+      curL = Math.max(4, Math.min(v.width - b.width - 4, curL));
+      curT = Math.max(4, Math.min(v.height - b.height - 4, curT));
+      board.style.left = curL + 'px';
+      board.style.top = curT + 'px';
+    }
+
+    handle.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+      mode = 'resize';
+      startX = e.touches[0].clientX;
+      origWidth = board.getBoundingClientRect().width;
+    }, { passive: true });
+
+    handle.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      mode = 'resize';
+      startX = e.clientX;
+      origWidth = board.getBoundingClientRect().width;
+    });
+
+    board.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        mode = 'pinch';
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+        pinchStartWidth = board.getBoundingClientRect().width;
+      } else if (e.touches.length === 1 && mode !== 'resize') {
+        mode = 'drag';
+        const b = board.getBoundingClientRect();
+        const v = vp.getBoundingClientRect();
+        origLeft = b.left - v.left;
+        origTop = b.top - v.top;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!mode) return;
+      if (mode === 'pinch' && e.touches.length === 2) {
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        if (pinchStartDist > 0) {
+          applyCamBoardSize(clampWidth(pinchStartWidth * (dist / pinchStartDist)));
+          keepInsideViewport();
+        }
+      } else if (mode === 'resize' && e.touches.length === 1) {
+        applyCamBoardSize(clampWidth(origWidth + (e.touches[0].clientX - startX)));
+        keepInsideViewport();
+      } else if (mode === 'drag' && e.touches.length === 1) {
+        const b = board.getBoundingClientRect();
+        const v = vp.getBoundingClientRect();
+        board.style.left = Math.max(4, Math.min(v.width - b.width - 4, origLeft + (e.touches[0].clientX - startX))) + 'px';
+        board.style.top = Math.max(4, Math.min(v.height - b.height - 4, origTop + (e.touches[0].clientY - startY))) + 'px';
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      if (mode === 'pinch' || mode === 'resize') {
+        saveWidthToProject(Math.round(board.getBoundingClientRect().width));
+      }
+      mode = null;
+    });
+
+    board.addEventListener('mousedown', (e) => {
+      if (e.target === handle) return;
+      mode = 'drag';
       const b = board.getBoundingClientRect();
       const v = vp.getBoundingClientRect();
-      ox = b.left - v.left;
-      oy = b.top - v.top;
-      sx = x; sy = y;
-    };
+      origLeft = b.left - v.left;
+      origTop = b.top - v.top;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
 
-    const move = (x, y) => {
-      if (!dragging) return;
-      const b = board.getBoundingClientRect();
-      const v = vp.getBoundingClientRect();
-      let nx = Math.max(4, Math.min(v.width - b.width - 4, ox + (x - sx)));
-      let ny = Math.max(4, Math.min(v.height - b.height - 4, oy + (y - sy)));
-      board.style.left = nx + 'px';
-      board.style.top = ny + 'px';
-    };
+    window.addEventListener('mousemove', (e) => {
+      if (!mode) return;
+      if (mode === 'resize') {
+        applyCamBoardSize(clampWidth(origWidth + (e.clientX - startX)));
+        keepInsideViewport();
+      } else if (mode === 'drag') {
+        const b = board.getBoundingClientRect();
+        const v = vp.getBoundingClientRect();
+        board.style.left = Math.max(4, Math.min(v.width - b.width - 4, origLeft + (e.clientX - startX))) + 'px';
+        board.style.top = Math.max(4, Math.min(v.height - b.height - 4, origTop + (e.clientY - startY))) + 'px';
+      }
+    });
 
-    const up = () => dragging = false;
-
-    board.addEventListener('touchstart', e => down(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-    window.addEventListener('touchmove', e => { if (dragging) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    window.addEventListener('touchend', up);
-    board.addEventListener('mousedown', e => down(e.clientX, e.clientY));
-    window.addEventListener('mousemove', e => { if (dragging) move(e.clientX, e.clientY); });
-    window.addEventListener('mouseup', up);
+    window.addEventListener('mouseup', () => {
+      if (mode === 'resize') {
+        saveWidthToProject(Math.round(board.getBoundingClientRect().width));
+      }
+      mode = null;
+    });
   })();
 
-  /* 撮影＆保存 */
+  /* 撮影＆保存（横線自動描画） */
   async function takePhoto() {
     const video = document.getElementById('video');
     const p = getActiveProject();
@@ -1631,7 +2064,7 @@
     drawBoardOnCanvas(ctx, canvas.width, canvas.height, p);
 
     const url = canvas.toDataURL('image/jpeg', 0.9);
-    const filename = `${(p.board.date || todayStr()).replace(/\//g, '')}_${p.board.place || 'photo'}_${currentPhotos.length + 1}.jpg`;
+    const filename = `${todayStr().replace(/\//g, '')}_${currentPhotos.length + 1}.jpg`;
     const photoObj = {
       id: 'photo_' + Date.now(),
       projectId: p.id,
@@ -1650,7 +2083,8 @@
   function drawBoardOnCanvas(ctx, cw, ch, p) {
     const vp = document.getElementById('viewport').getBoundingClientRect();
     const b = document.getElementById('cam-board').getBoundingClientRect();
-    const { tpl, theme, bgAlpha } = getEffectiveStyle(p);
+    const { theme, bgAlpha } = getEffectiveStyle(p);
+    const rows = p.board.customRows || [];
 
     const bx = ((b.left - vp.left) / vp.width) * cw;
     const by = ((b.top - vp.top) / vp.height) * ch;
@@ -1664,33 +2098,34 @@
     ctx.strokeStyle = theme.border;
     ctx.strokeRect(bx, by, bw, bh);
 
-    const rows = tpl.rows;
-    const rh = bh / rows.length;
-    const lw = bw * 0.27;
-    const fs = Math.max(13, Math.floor(rh * 0.44));
-    ctx.font = `bold ${fs}px sans-serif`;
-    ctx.textBaseline = 'middle';
+    if (rows.length > 0) {
+      const rh = bh / rows.length;
+      const lw = bw * 0.28;
+      const fs = Math.max(12, Math.floor(rh * 0.44));
+      ctx.font = `bold ${fs}px sans-serif`;
+      ctx.textBaseline = 'middle';
 
-    rows.forEach((r, i) => {
-      const y = by + i * rh;
+      rows.forEach((r, i) => {
+        const y = by + i * rh;
 
-      ctx.fillStyle = theme.lblBg;
-      ctx.fillRect(bx, y, lw, rh);
+        ctx.fillStyle = theme.lblBg;
+        ctx.fillRect(bx, y, lw, rh);
 
-      ctx.strokeStyle = theme.line;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(bx, y, bw, rh);
-      ctx.beginPath();
-      ctx.moveTo(bx + lw, y);
-      ctx.lineTo(bx + lw, y + rh);
-      ctx.stroke();
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, y, bw, rh);
+        ctx.beginPath();
+        ctx.moveTo(bx + lw, y);
+        ctx.lineTo(bx + lw, y + rh);
+        ctx.stroke();
 
-      ctx.fillStyle = theme.lblColor;
-      ctx.fillText(r.label, bx + 8, y + rh / 2, lw - 12);
+        ctx.fillStyle = theme.lblColor;
+        ctx.fillText(r.label || '', bx + 8, y + rh / 2, lw - 12);
 
-      ctx.fillStyle = theme.textColor;
-      ctx.fillText(getBoardValueByKey(p, r.key) || '', bx + lw + 8, y + rh / 2, bw - lw - 14);
-    });
+        ctx.fillStyle = theme.textColor;
+        ctx.fillText(r.value || '', bx + lw + 8, y + rh / 2, bw - lw - 14);
+      });
+    }
     ctx.restore();
   }
 
@@ -1759,6 +2194,7 @@
 
   /* 初期化 */
   (async function init() {
+    loadHistory();
     await initDB();
     loadProjects();
     renderProjectList();
