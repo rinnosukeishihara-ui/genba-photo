@@ -34,11 +34,7 @@ let db = null;
 let currentPhotos = [];
 let stream = null;
 let facingMode = 'environment';
-
-// ズーム・レンズ切替用の状態
 let currentZoom = 1;
-let backVideoDevices = [];
-let currentBackLensIdx = 0;
 
 /* iPhone / iPad 判定 */
 function isIOSDevice() {
@@ -162,7 +158,7 @@ function cycleOrientationLock() {
   toast(`カメラの向き：${labels[orientationLock]}`);
 }
 
-/* ズーム & 超広角レンズ切替 */
+/* ズーム */
 function setZoom(level) {
   currentZoom = level;
   const video = document.getElementById('video');
@@ -172,48 +168,6 @@ function setZoom(level) {
   document.querySelectorAll('#zoom-bar .zoom-btn[data-zoom]').forEach(btn => {
     btn.classList.toggle('active', Number(btn.dataset.zoom) === level);
   });
-}
-
-async function detectBackLenses() {
-  const btn = document.getElementById('lens-switch-btn');
-  if (!btn || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const videoInputs = devices.filter(d => d.kind === 'videoinput');
-    backVideoDevices = videoInputs.filter(d => {
-      const label = (d.label || '').toLowerCase();
-      return !label.includes('front') && !label.includes('user') && !label.includes('イン') && !label.includes('前面');
-    });
-
-    if (facingMode === 'environment' && backVideoDevices.length >= 2) {
-      btn.style.display = 'inline-block';
-      updateLensBtnLabel();
-    } else {
-      btn.style.display = 'none';
-    }
-  } catch (e) {
-    btn.style.display = 'none';
-  }
-}
-
-function updateLensBtnLabel() {
-  const btn = document.getElementById('lens-switch-btn');
-  if (!btn) return;
-  const dev = backVideoDevices[currentBackLensIdx];
-  const label = (dev && dev.label ? dev.label.toLowerCase() : '');
-  const isUltraWide = label.includes('ultra') || label.includes('0.5') || label.includes('超広角') || label.includes('wide');
-  btn.textContent = isUltraWide ? '0.5x' : `レンズ${currentBackLensIdx + 1}`;
-  btn.classList.toggle('active', currentBackLensIdx > 0);
-}
-
-async function switchBackLens() {
-  if (backVideoDevices.length < 2) return;
-  currentBackLensIdx = (currentBackLensIdx + 1) % backVideoDevices.length;
-  updateLensBtnLabel();
-  setZoom(1);
-  await startCamera(backVideoDevices[currentBackLensIdx].deviceId, true);
-  const dev = backVideoDevices[currentBackLensIdx];
-  toast(`レンズ切替: ${dev.label || ('背面カメラ ' + (currentBackLensIdx + 1))}`);
 }
 
 /* IndexedDB */
@@ -511,35 +465,21 @@ function backToBoardEdit() {
 
 function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
 
-/* Android背面カメラが真っ暗な場合に別レンズを自動で試す起動処理 */
-async function startCamera(specificDeviceId = null, skipAutoRetry = false) {
+/* 安全な標準カメラ起動（補助レンズを触らない） */
+async function startCamera() {
   stopCamera();
   const video = document.getElementById('video');
-  const candidates = specificDeviceId
-    ? [{ deviceId: { exact: specificDeviceId } }]
-    : [
-        { facingMode: { exact: facingMode } },
-        { facingMode: { ideal: facingMode } },
-        true
-      ];
+  const candidates = [
+    { facingMode: { ideal: facingMode } },
+    { facingMode: facingMode },
+    true
+  ];
 
   for (const videoConstraint of candidates) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
       video.srcObject = stream;
       await video.play().catch(() => {});
-      await detectBackLenses();
-
-      // 背面カメラで映像サイズが0のままなら、別の背面レンズを自動で試す
-      if (!skipAutoRetry && facingMode === 'environment' && backVideoDevices.length >= 2) {
-        await new Promise(r => setTimeout(r, 1200));
-        if (video.videoWidth === 0 || video.videoHeight === 0) {
-          currentBackLensIdx = (currentBackLensIdx + 1) % backVideoDevices.length;
-          updateLensBtnLabel();
-          toast('別レンズで再接続中...');
-          await startCamera(backVideoDevices[currentBackLensIdx].deviceId, true);
-        }
-      }
       return;
     } catch (e) {
       // 次の条件で再試行
@@ -550,7 +490,6 @@ async function startCamera(specificDeviceId = null, skipAutoRetry = false) {
 
 function flipCamera() {
   facingMode = facingMode === 'environment' ? 'user' : 'environment';
-  currentBackLensIdx = 0;
   setZoom(1);
   startCamera();
 }
