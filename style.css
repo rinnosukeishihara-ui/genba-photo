@@ -688,8 +688,8 @@ video {
 
 #cam-board {
   position: absolute;
-  left: 14px;
-  top: 14px;
+  left: 0;
+  top: 0;
   width: 235px;
   font-size: 11px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
@@ -722,27 +722,28 @@ video {
   font-weight: 700;
 }
 
+/* 四隅の矢印マークを黒板の「内側」に配置（画面端での隙間・引っかかりを解消） */
 .resize-handle {
   position: absolute;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  background: rgba(245, 158, 11, 0.9);
   color: #090d16;
-  border: 2px solid #fff;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+  border: 1.5px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
   touch-action: none;
   z-index: 12;
 }
-.resize-handle[data-corner="nw"] { left: -12px; top: -12px; cursor: nwse-resize; }
-.resize-handle[data-corner="ne"] { right: -12px; top: -12px; cursor: nesw-resize; }
-.resize-handle[data-corner="sw"] { left: -12px; bottom: -12px; cursor: nesw-resize; }
-.resize-handle[data-corner="se"] { right: -12px; bottom: -12px; cursor: nwse-resize; }
+.resize-handle[data-corner="nw"] { left: 2px; top: 2px; cursor: nwse-resize; }
+.resize-handle[data-corner="ne"] { right: 2px; top: 2px; cursor: nesw-resize; }
+.resize-handle[data-corner="sw"] { left: 2px; bottom: 2px; cursor: nesw-resize; }
+.resize-handle[data-corner="se"] { right: 2px; bottom: 2px; cursor: nwse-resize; }
 
 .orient-btn.locked {
   background: rgba(245, 158, 11, 0.24);
@@ -750,7 +751,7 @@ video {
   color: #fde68a;
 }
 
-/* ズーム & 超広角レンズ切替バー */
+/* ズームバー */
 .zoom-bar {
   position: absolute;
   bottom: 16px;
@@ -786,11 +787,6 @@ video {
   background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
   color: #090d16;
   box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
-}
-
-.zoom-btn.lens-btn.active {
-  background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
-  color: #090d16;
 }
 
 /* 撮影後の確認オーバーレイ */
