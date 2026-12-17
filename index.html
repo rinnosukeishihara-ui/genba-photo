@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>シンプル現場黒板</title>
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 
@@ -45,10 +45,7 @@
   <div class="app-header">
     <button class="pill-btn" onclick="goToList()">← 一覧</button>
     <div class="header-title">📝 黒板の編集</div>
-    <div style="display:flex; gap:6px;">
-      <button class="pill-btn" onclick="openLedgerScreen()">📄 台帳</button>
-      <button class="pill-btn" onclick="openGallerySheet()" id="board-photo-count-btn">写真 0</button>
-    </div>
+    <button class="pill-btn" onclick="openGallerySheet()" id="board-photo-count-btn">写真 0</button>
   </div>
 
   <div class="board-container">
@@ -158,23 +155,12 @@
   </div>
 </div>
 
-<!-- 画面4：A4写真台帳 -->
-<div id="ledger-screen">
-  <div class="app-header no-print">
-    <button class="pill-btn" onclick="closeLedgerScreen()">← 戻る</button>
-    <div class="header-title">📄 A4写真台帳</div>
-    <button class="pill-btn accent" onclick="downloadLedgerAsJpg()">⬇️ JPGで保存</button>
-  </div>
-  <div class="ledger-preview-wrap" id="ledger-pages-container"></div>
-</div>
-
 <!-- 撮影済み一覧シート -->
 <div class="sheet" id="gallery-sheet" onclick="closeSheet('gallery-sheet')">
   <div class="sheet-body" onclick="event.stopPropagation()">
     <div class="sheet-head">
       <strong id="gallery-title">📷 この工事の写真 (0枚)</strong>
       <div style="display:flex; gap:6px;">
-        <button class="pill-btn" onclick="closeSheet('gallery-sheet'); openLedgerScreen();">📄 台帳JPG</button>
         <button class="pill-btn accent" onclick="downloadAllPhotos()">⬇️ すべて保存</button>
         <button class="pill-btn" onclick="closeSheet('gallery-sheet')">閉じる</button>
       </div>
@@ -183,6 +169,6 @@
   </div>
 </div>
 
-<script src="script.js?v=21"></script>
+<script src="script.js?v=23"></script>
 </body>
 </html>
