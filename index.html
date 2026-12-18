@@ -5,88 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>現場フォト</title>
   <link rel="stylesheet" href="style.css">
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f8fafc; }
-    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.92); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px; display: none; z-index: 9999; white-space: nowrap; border: 1px solid #334155; }
-    
-    /* 画面1：工事一覧 */
-    #list-screen { display: flex; flex-direction: column; min-height: 100vh; padding: 16px; }
-    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
-    .project-card { background: #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-    .project-name { font-size: 16px; font-weight: 700; margin: 4px 0; }
-    .project-updated, .project-sub { font-size: 12px; color: #94a3b8; }
-    .project-del-btn { background: #ef4444; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 13px; }
-    .empty-box { text-align: center; padding: 40px 16px; color: #94a3b8; font-size: 14px; }
-    .fab-btn { position: fixed; right: 16px; bottom: 20px; background: #2563eb; color: #fff; border: none; border-radius: 28px; padding: 14px 20px; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-
-    /* 画面2：黒板編集 */
-    #board-screen { display: none; flex-direction: column; min-height: 100vh; padding: 12px 12px 90px; }
-    .preview-wrap { background: #1e293b; padding: 12px; border-radius: 10px; margin-bottom: 12px; display: flex; justify-content: center; }
-    #preview-board-box { width: 100%; max-width: 340px; border-radius: 4px; overflow: hidden; }
-    #preview-board-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    #preview-board-table td { padding: 5px 8px; }
-    #preview-board-table .lbl { width: 30%; font-weight: 700; }
-    .color-btn { padding: 6px 12px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; font-weight: 700; }
-    .color-btn.active { border-color: #38bdf8; }
-    .row-editor-item { background: #1e293b; padding: 10px; border-radius: 8px; margin-bottom: 8px; }
-    .row-editor-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-    .row-label-input, .row-val-input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; }
-    .row-ctrl-btn { padding: 6px 10px; border-radius: 6px; border: none; background: #334155; color: #fff; }
-    .row-ctrl-btn.del { background: #dc2626; }
-    .chip { background: #334155; color: #fff; border: none; border-radius: 16px; padding: 5px 10px; font-size: 12px; margin: 2px; }
-    .history-chip { background: #0f172a; color: #cbd5e1; border: 1px solid #475569; border-radius: 12px; padding: 3px 8px; font-size: 11px; margin: 2px; }
-    .board-bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #1e293b; padding: 10px 12px; display: flex; gap: 8px; border-top: 1px solid #334155; }
-    .btn-primary { flex: 1; background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; }
-    .btn-secondary { background: #334155; color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 14px; }
-
-    /* 画面3：カメラ撮影 */
-    #camera-screen { display: none; flex-direction: column; position: fixed; inset: 0; background: #000; z-index: 100; }
-    #viewport { position: relative; flex: 1; overflow: hidden; background: #000; }
-    #video { width: 100%; height: 100%; object-fit: cover; transform-origin: center center; }
-    #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.1s; z-index: 30; }
-    #cam-board { position: absolute; left: 10px; top: 10px; width: 235px; z-index: 10; touch-action: none; user-select: none; }
-    #cam-board.rot-90 { transform: rotate(90deg); transform-origin: center center; }
-    #cam-board-table { width: 100%; border-collapse: collapse; }
-    #cam-board-table td { padding: 3px 5px; }
-    .resize-handle { position: absolute; width: 18px; height: 18px; background: rgba(255,255,255,0.8); border-radius: 50%; z-index: 15; }
-    .resize-handle[data-corner="nw"] { left: -9px; top: -9px; }
-    .resize-handle[data-corner="ne"] { right: -9px; top: -9px; }
-    .resize-handle[data-corner="sw"] { left: -9px; bottom: -9px; }
-    .resize-handle[data-corner="se"] { right: -9px; bottom: -9px; }
-    .cam-top-bar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; z-index: 20; pointer-events: none; }
-    .cam-top-bar button { pointer-events: auto; background: rgba(0,0,0,0.6); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
-    .cam-top-bar button.locked { background: #d97706; border-color: #f59e0b; }
-    #zoom-bar { position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 20; background: rgba(0,0,0,0.5); padding: 4px 8px; border-radius: 20px; }
-    .zoom-btn { background: transparent; color: #fff; border: none; border-radius: 14px; padding: 4px 10px; font-size: 13px; }
-    .zoom-btn.active { background: #2563eb; font-weight: 700; }
-    #cam-bottom-bar { height: 84px; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: space-around; padding: 0 16px; z-index: 20; }
-    #shutter-btn { width: 64px; height: 64px; border-radius: 50%; background: #fff; border: 4px solid #cbd5e1; }
-    #thumb-btn { width: 56px; height: 56px; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #fff; position: relative; overflow: hidden; padding: 0; font-size: 11px; }
-    #thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
-    .thumb-badge { position: absolute; right: 2px; bottom: 2px; background: rgba(0,0,0,0.75); color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 6px; }
-
-    /* 撮影確認・モーダル・シート */
-    #capture-confirm-overlay { position: absolute; inset: 0; background: #000; display: none; flex-direction: column; z-index: 40; }
-    #confirm-preview-img { flex: 1; width: 100%; object-fit: contain; }
-    .confirm-actions { display: flex; gap: 12px; padding: 16px; background: #0f172a; }
-    .modal-overlay, .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
-    .sheet-box, .modal-box { background: #1e293b; width: 100%; max-width: 480px; max-height: 85vh; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; overflow-y: auto; }
-    #gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-    .g-card { background: #0f172a; border-radius: 8px; overflow: hidden; }
-    .g-card img { width: 100%; height: 130px; object-fit: cover; display: block; }
-    .g-actions { display: flex; }
-    .g-actions button { flex: 1; padding: 8px; background: #1e293b; color: #fff; border: none; border-top: 1px solid #334155; font-size: 12px; }
-    #template-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-    .tpl-card { background: #0f172a; padding: 8px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
-    .tpl-card.active { border-color: #38bdf8; }
-    .tpl-mini-board { padding: 4px; border-radius: 3px; font-size: 9px; margin-bottom: 6px; }
-    .tpl-mini-row { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.2); }
-    .tpl-name { font-size: 12px; font-weight: 700; }
-    .tpl-desc { font-size: 11px; color: #94a3b8; }
-    #photo-viewer { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 300; }
-    #viewer-img { max-width: 100%; max-height: 85vh; }
-  </style>
 </head>
 <body>
 
@@ -117,4 +35,119 @@
       </div>
     </div>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+      <span id="current-tpl-label" style="font-size:13px; color:#cbd5e1;">種類: 標準グリーン</span>
+      <button class="btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="openTemplateSheet()">テンプレート変更</button>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:12px;">
+      <button class="color-btn" data-color="green" style="background:#14432a; color:#fff;" onclick="changeBoardColor('green')">緑</button>
+      <button class="color-btn" data-color="white" style="background:#fff; color:#000;" onclick="changeBoardColor('white')">白</button>
+      <button class="color-btn" data-color="black" style="background:#111827; color:#fff;" onclick="changeBoardColor('black')">黒</button>
+      <button class="color-btn" data-color="yellow" style="background:#facc15; color:#000;" onclick="changeBoardColor('yellow')">黄</button>
+    </div>
+
+    <div id="custom-rows-editor"></div>
+
+    <div style="display:flex; gap:6px; margin-top:8px;">
+      <input type="text" id="new-row-label" class="row-val-input" placeholder="追加する項目名（例：天候）">
+      <button class="btn-secondary" onclick="addCustomRowFromInput()">追加</button>
+    </div>
+
+    <div id="recent-labels-area" style="margin-top:10px; display:none;">
+      <div style="font-size:12px; color:#94a3b8; margin-bottom:4px;">よく使う項目：</div>
+      <div id="recent-labels-chips"></div>
+    </div>
+
+    <div class="board-bottom-bar">
+      <button class="btn-primary" onclick="goToCamera()">📷 カメラで撮影する</button>
+    </div>
+  </div>
+
+  <!-- 画面3：カメラ撮影 -->
+  <div id="camera-screen">
+    <div id="viewport">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="flash"></div>
+
+      <div id="cam-board">
+        <table id="cam-board-table"></table>
+        <div class="resize-handle" data-corner="nw"></div>
+        <div class="resize-handle" data-corner="ne"></div>
+        <div class="resize-handle" data-corner="sw"></div>
+        <div class="resize-handle" data-corner="se"></div>
+      </div>
+
+      <div class="cam-top-bar">
+        <button onclick="backToBoardEdit()">← 戻る</button>
+        <button id="orient-btn" onclick="cycleOrientationLock()">🔄 自動</button>
+        <button onclick="flipCamera()">🔁 反転</button>
+      </div>
+
+      <div id="zoom-bar">
+        <button class="zoom-btn active" data-zoom="1" onclick="setZoom(1)">1x</button>
+        <button class="zoom-btn" data-zoom="1.5" onclick="setZoom(1.5)">1.5x</button>
+        <button class="zoom-btn" data-zoom="2" onclick="setZoom(2)">2x</button>
+      </div>
+    </div>
+
+    <div id="cam-bottom-bar">
+      <button id="thumb-btn" onclick="openGallerySheet()"><span>写真 0</span></button>
+      <button id="shutter-btn" onclick="takePhoto()"></button>
+      <div style="width:56px;"></div>
+    </div>
+
+    <div id="capture-confirm-overlay">
+      <img id="confirm-preview-img" alt="確認プレビュー">
+      <div class="confirm-actions">
+        <button class="btn-secondary" style="flex:1;" onclick="retakePhoto()">撮り直し</button>
+        <button class="btn-primary" style="flex:1;" onclick="confirmSavePhoto()">✅ 保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新規工事モーダル -->
+  <div id="new-project-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">新しい工事を追加</h3>
+      <input type="text" id="new-project-name" class="row-val-input" placeholder="工事名を入力">
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn-secondary" style="flex:1;" onclick="closeModal('new-project-modal')">キャンセル</button>
+        <button class="btn-primary" style="flex:1;" onclick="createProject()">作成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- テンプレート選択シート -->
+  <div id="template-sheet" class="sheet-overlay">
+    <div class="sheet-box">
+      <div class="header-bar">
+        <h3 style="margin:0;">黒板テンプレート</h3>
+        <button class="btn-secondary" style="padding:4px 10px;" onclick="closeSheet('template-sheet')">閉じる</button>
+      </div>
+      <div id="template-grid"></div>
+    </div>
+  </div>
+
+  <!-- ギャラリーシート -->
+  <div id="gallery-sheet" class="sheet-overlay">
+    <div class="sheet-box">
+      <div class="header-bar">
+        <h3 id="gallery-title" style="margin:0;">📷 この工事の写真 (0枚)</h3>
+        <button class="btn-secondary" style="padding:4px 10px;" onclick="closeSheet('gallery-sheet')">閉じる</button>
+      </div>
+      <button class="btn-primary" style="background:#107c10; margin-top:8px;" onclick="smartSaveAll()">📤 まとめてOneDriveへ送る / 保存</button>
+      <div id="gallery-grid"></div>
+    </div>
+  </div>
+
+  <!-- 写真拡大ビューア -->
+  <div id="photo-viewer" onclick="closePhotoViewer()">
+    <img id="viewer-img" alt="拡大写真">
+    <button class="btn-secondary" style="margin-top:12px;" onclick="closePhotoViewer()">閉じる</button>
+  </div>
+
+  <div id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
