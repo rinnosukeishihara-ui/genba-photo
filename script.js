@@ -305,4 +305,120 @@ async function openProject(id) {
   if (!p.board.width) p.board.width = 235;
   ensureProjectCustomRows(p);
   currentPhotos = await getPhotosByProject(id);
-  updatePhotoCount
+  updatePhotoCountUI();
+  renderCustomRowsEditor();
+  renderRecentLabels();
+  syncBlackboardPreview();
+  document.getElementById('list-screen').style.display = 'none';
+  document.getElementById('camera-screen').style.display = 'none';
+  document.getElementById('board-screen').style.display = 'flex';
+  window.scrollTo(0, 0);
+}
+
+function renderCustomRowsEditor() {
+  const p = getActiveProject();
+  if (!p) return;
+  const rows = p.board.customRows || [];
+  document.getElementById('custom-rows-editor').innerHTML = rows.map((row, idx) => {
+    const valHistory = historyData.valuesByLabel[(row.label || '').trim()] || [];
+    const historyHtml = valHistory.length ? `<div class="row-history-wrap"><span class="history-label">🕒 最近の入力:</span>${valHistory.map(v => `<button type="button" class="history-chip" onclick="applyHistoryValue(${idx}, '${escapeHtml(v).replace(/'/g, "\\'")}')">${escapeHtml(v)}</button>`).join('')}</div>` : '';
+    return `
+      <div class="row-editor-item">
+        <div class="row-editor-head">
+          <span class="row-order-num">${idx + 1}</span>
+          <input type="text" class="row-label-input" value="${escapeHtml(row.label)}" placeholder="項目名" oninput="updateRowLabel(${idx}, this.value)" onblur="commitRowLabelHistory(${idx})">
+          <button type="button" class="row-ctrl-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveRow(${idx}, -1)">↑</button>
+          <button type="button" class="row-ctrl-btn" ${idx === rows.length - 1 ? 'disabled' : ''} onclick="moveRow(${idx}, 1)">↓</button>
+          <button type="button" class="row-ctrl-btn del" onclick="removeRow(${idx})">✕</button>
+        </div>
+        <input type="text" class="row-val-input" value="${escapeHtml(row.value)}" placeholder="${escapeHtml(row.label)} の内容を入力..." oninput="updateRowValue(${idx}, this.value)" onblur="commitRowValueHistory(${idx})">
+        ${historyHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function updateRowLabel(idx, val) { const p = getActiveProject(); if (!p || !p.board.customRows[idx]) return; p.board.customRows[idx].label = val; touchProjectUpdated(); syncBlackboardPreview(); }
+function commitRowLabelHistory(idx) { const p = getActiveProject(); if (!p || !p.board.customRows[idx]) return; recordLabelHistory(p.board.customRows[idx].label); renderRecentLabels(); }
+function updateRowValue(idx, val) { const p = getActiveProject(); if (!p || !p.board.customRows[idx]) return; p.board.customRows[idx].value = val; if (p.board.customRows[idx].key === 'project') p.name = val; touchProjectUpdated(); syncBlackboardPreview(); }
+function commitRowValueHistory(idx) { const p = getActiveProject(); if (!p || !p.board.customRows[idx]) return; recordValueHistory(p.board.customRows[idx].label, p.board.customRows[idx].value); renderCustomRowsEditor(); }
+function applyHistoryValue(idx, val) { const p = getActiveProject(); if (!p || !p.board.customRows[idx]) return; p.board.customRows[idx].value = val; if (p.board.customRows[idx].key === 'project') p.name = val; recordValueHistory(p.board.customRows[idx].label, val); touchProjectUpdated(); renderCustomRowsEditor(); syncBlackboardPreview(); }
+
+function moveRow(idx, dir) {
+  const p = getActiveProject(); if (!p) return;
+  const rows = p.board.customRows, target = idx + dir;
+  if (target < 0 || target >= rows.length) return;
+  [rows[idx], rows[target]] = [rows[target], rows[idx]];
+  touchProjectUpdated(); renderCustomRowsEditor(); syncBlackboardPreview();
+}
+
+function removeRow(idx) {
+  const p = getActiveProject(); if (!p) return;
+  if (p.board.customRows.length <= 1) { toast('最低1行は必要です'); return; }
+  p.board.customRows.splice(idx, 1);
+  touchProjectUpdated(); renderCustomRowsEditor(); syncBlackboardPreview();
+}
+
+function addCustomRowFromInput() {
+  const input = document.getElementById('new-row-label');
+  const label = input.value.trim();
+  if (!label) { toast('追加する項目名を入力してください'); return; }
+  quickAddRow(label); input.value = '';
+}
+
+function quickAddRow(label) {
+  const p = getActiveProject(); if (!p) return;
+  p.board.customRows.push({ id: 'row_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), key: 'custom', label, value: label.includes('日') ? todayStr() : '' });
+  recordLabelHistory(label); touchProjectUpdated(); renderCustomRowsEditor(); renderRecentLabels(); syncBlackboardPreview();
+  toast(`「${label}」を追加しました`);
+}
+
+function changeBoardColor(colorKey) {
+  const p = getActiveProject(); if (!p) return;
+  p.board.color = colorKey; touchProjectUpdated(); syncBlackboardPreview();
+  if (COLOR_THEMES[colorKey]) toast(`背景色を「${COLOR_THEMES[colorKey].label}」に変更しました`);
+}
+
+function applyCamBoardSize(widthPx) {
+  const camBoard = document.getElementById('cam-board');
+  camBoard.style.width = widthPx + 'px';
+  camBoard.style.fontSize = Math.max(8, Math.min(20, Math.round(widthPx * 0.047))) + 'px';
+}
+
+function syncBlackboardPreview() {
+  const p = getActiveProject(); if (!p) return;
+  ensureProjectCustomRows(p);
+  const { tpl, colorKey, theme, bgAlpha } = getEffectiveStyle(p);
+  const bgColor = hexToRgba(theme.bg, bgAlpha);
+  const rows = p.board.customRows;
+
+  document.getElementById('current-tpl-label').textContent = `種類: ${tpl.name}（${rows.length}行）`;
+  document.querySelectorAll('.color-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.color === colorKey));
+
+  const prevBox = document.getElementById('preview-board-box');
+  prevBox.style.background = bgColor; prevBox.style.border = `4px solid ${theme.border}`; prevBox.style.color = theme.textColor;
+  document.getElementById('preview-board-table').innerHTML = rows.map(r => `<tr><td class="lbl" style="border:1px solid ${theme.line}; background:${theme.lblBg}; color:${theme.lblColor};">${escapeHtml(r.label || ' ')}</td><td class="val" style="border:1px solid ${theme.line}; color:${theme.textColor};">${escapeHtml(r.value || ' ')}</td></tr>`).join('');
+
+  const camBoard = document.getElementById('cam-board');
+  camBoard.style.background = bgColor; camBoard.style.border = `3px solid ${theme.border}`; camBoard.style.color = theme.textColor;
+  applyCamBoardSize(p.board.width || 235);
+  document.getElementById('cam-board-table').innerHTML = rows.map(r => `<tr><td class="lbl" style="border:1px solid ${theme.line}; background:${theme.lblBg}; color:${theme.lblColor};">${escapeHtml(r.label || ' ')}</td><td style="border:1px solid ${theme.line}; color:${theme.textColor}; font-weight:700;">${escapeHtml(r.value || ' ')}</td></tr>`).join('');
+}
+
+function openTemplateSheet() {
+  const p = getActiveProject(); if (!p) return;
+  const currentId = p.board.templateId || 'green_std';
+  document.getElementById('template-grid').innerHTML = BOARD_TEMPLATES.map(tpl => {
+    const isSelected = tpl.id === currentId;
+    const theme = COLOR_THEMES[tpl.defaultColor] || COLOR_THEMES.green;
+    return `
+      <div class="tpl-card ${isSelected ? 'active' : ''}" onclick="selectTemplate('${tpl.id}')">
+        <div class="tpl-mini-board" style="background:${hexToRgba(theme.bg, tpl.bgAlpha)}; border:2px solid ${theme.border}; color:${theme.textColor};">
+          ${tpl.rows.slice(0, 3).map(r => `<div class="tpl-mini-row"><span>${escapeHtml(r.label)}</span><span>〇〇</span></div>`).join('')}
+        </div>
+        <div class="tpl-name">${isSelected ? '✅ ' : ''}${escapeHtml(tpl.name)}</div>
+        <div class="tpl-desc">${escapeHtml(tpl.desc)}</div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('template-sheet').style.display = '
