@@ -24,28 +24,12 @@ let historyData = {
   valuesByLabel: { '撮影区分': ['遠景', '近景', '全景'], '遠近・状況': ['遠景', '近景', '観測状況'], '備考・メモ': ['遠景', '近景'], '備考': ['遠景', '近景'], '天候': ['晴', '曇', '雨'] }
 };
 
-let projects = [];
-let sortMode = 'updated';
-let activeProjectId = null;
-let pendingPhotoObj = null;
+let projects = [], sortMode = 'updated', activeProjectId = null, pendingPhotoObj = null;
 let orientationLock = localStorage.getItem('simple_kokuban_orient_v1') || 'auto';
+let db = null, currentPhotos = [], stream = null, facingMode = 'environment', currentZoom = 1;
 
-let db = null;
-let currentPhotos = [];
-let stream = null;
-let facingMode = 'environment';
-let currentZoom = 1;
-
-/* iPhone / iPad 判定 */
-function isIOSDevice() {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
-/* モバイル端末（iPhone / Android）で共有シートが使えるか判定 */
-function canUseShareSheet() {
-  return Boolean(navigator.share && navigator.canShare);
-}
+function isIOSDevice() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function canUseShareSheet() { return Boolean(navigator.share && navigator.canShare); }
 
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -103,54 +87,25 @@ function recordValueHistory(label, val) {
 }
 
 function renderRecentLabels() {
-  const area = document.getElementById('recent-labels-area');
-  const wrap = document.getElementById('recent-labels-chips');
+  const area = document.getElementById('recent-labels-area'), wrap = document.getElementById('recent-labels-chips');
   if (!historyData.labels.length) { area.style.display = 'none'; return; }
   area.style.display = 'block';
   wrap.innerHTML = historyData.labels.map(lbl => `<button type="button" class="chip" onclick="quickAddRow('${escapeHtml(lbl).replace(/'/g, "\\'")}')">＋ ${escapeHtml(lbl)}</button>`).join('');
 }
 
 function getTemplateById(id) { return BOARD_TEMPLATES.find(t => t.id === id) || BOARD_TEMPLATES[0]; }
+function buildRowsFromTemplate(p, tpl) { return tpl.rows.map((r, idx) => ({ id: `row_${r.key}_${idx}`, key: r.key, label: r.label, value: r.key === 'project' ? (p.name || '') : (p.board[r.key] || (r.key === 'date' ? todayStr() : '')) })); }
+function ensureProjectCustomRows(p) { if (!p.board.customRows || !Array.isArray(p.board.customRows) || p.board.customRows.length === 0) { p.board.customRows = buildRowsFromTemplate(p, getTemplateById(p.board.templateId)); } }
+function getEffectiveStyle(p) { const tpl = getTemplateById(p.board.templateId), colorKey = p.board.color || tpl.defaultColor || 'green'; return { tpl, colorKey, theme: COLOR_THEMES[colorKey] || COLOR_THEMES.green, bgAlpha: tpl.bgAlpha ?? 1 }; }
 
-function buildRowsFromTemplate(p, tpl) {
-  return tpl.rows.map((r, idx) => ({
-    id: `row_${r.key}_${idx}`,
-    key: r.key,
-    label: r.label,
-    value: r.key === 'project' ? (p.name || '') : (p.board[r.key] || (r.key === 'date' ? todayStr() : ''))
-  }));
-}
-
-function ensureProjectCustomRows(p) {
-  if (!p.board.customRows || !Array.isArray(p.board.customRows) || p.board.customRows.length === 0) {
-    p.board.customRows = buildRowsFromTemplate(p, getTemplateById(p.board.templateId));
-  }
-}
-
-function getEffectiveStyle(p) {
-  const tpl = getTemplateById(p.board.templateId);
-  const colorKey = p.board.color || tpl.defaultColor || 'green';
-  return { tpl, colorKey, theme: COLOR_THEMES[colorKey] || COLOR_THEMES.green, bgAlpha: tpl.bgAlpha ?? 1 };
-}
-
-/* 回転ロック */
 function updateOrientationUI() {
-  const btn = document.getElementById('orient-btn');
-  const board = document.getElementById('cam-board');
+  const btn = document.getElementById('orient-btn'), board = document.getElementById('cam-board');
   if (!btn || !board) return;
   btn.classList.remove('locked');
   board.classList.remove('rot-90', 'rot-neg90');
-
-  if (orientationLock === 'auto') {
-    btn.textContent = '🔄 自動';
-  } else if (orientationLock === 'portrait') {
-    btn.textContent = '🔒 縦固定';
-    btn.classList.add('locked');
-  } else if (orientationLock === 'landscape') {
-    btn.textContent = '🔒 横固定';
-    btn.classList.add('locked');
-    board.classList.add('rot-90');
-  }
+  if (orientationLock === 'auto') btn.textContent = '🔄 自動';
+  else if (orientationLock === 'portrait') { btn.textContent = '🔒 縦固定'; btn.classList.add('locked'); }
+  else if (orientationLock === 'landscape') { btn.textContent = '🔒 横固定'; btn.classList.add('locked'); board.classList.add('rot-90'); }
   if (window.__clampCamBoard) setTimeout(window.__clampCamBoard, 220);
 }
 
@@ -163,27 +118,19 @@ function cycleOrientationLock() {
   toast(`カメラの向き：${labels[orientationLock]}`);
 }
 
-/* ズーム */
 function setZoom(level) {
   currentZoom = level;
   const video = document.getElementById('video');
-  if (video) {
-    video.style.transform = `scale(${currentZoom})`;
-  }
-  document.querySelectorAll('#zoom-bar .zoom-btn[data-zoom]').forEach(btn => {
-    btn.classList.toggle('active', Number(btn.dataset.zoom) === level);
-  });
+  if (video) video.style.transform = `scale(${currentZoom})`;
+  document.querySelectorAll('#zoom-bar .zoom-btn[data-zoom]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.zoom) === level));
 }
 
-/* IndexedDB */
 function initDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('SimpleKokubanDB_v1', 1);
     req.onupgradeneeded = (e) => {
       const database = e.target.result;
-      if (!database.objectStoreNames.contains('photos')) {
-        database.createObjectStore('photos', { keyPath: 'id' }).createIndex('projectId', 'projectId', { unique: false });
-      }
+      if (!database.objectStoreNames.contains('photos')) database.createObjectStore('photos', { keyPath: 'id' }).createIndex('projectId', 'projectId', { unique: false });
     };
     req.onsuccess = (e) => { db = e.target.result; resolve(); };
     req.onerror = (e) => reject(e);
@@ -197,14 +144,8 @@ function getPhotosByProject(projectId) {
   });
 }
 
-function savePhotoDB(photo) {
-  return new Promise((resolve) => { db.transaction('photos', 'readwrite').objectStore('photos').put(photo).onsuccess = () => resolve(); });
-}
-
-function deletePhotoDB(id) {
-  return new Promise((resolve) => { db.transaction('photos', 'readwrite').objectStore('photos').delete(id).onsuccess = () => resolve(); });
-}
-
+function savePhotoDB(photo) { return new Promise((resolve) => { db.transaction('photos', 'readwrite').objectStore('photos').put(photo).onsuccess = () => resolve(); }); }
+function deletePhotoDB(id) { return new Promise((resolve) => { db.transaction('photos', 'readwrite').objectStore('photos').delete(id).onsuccess = () => resolve(); }); }
 function deletePhotosByProjectDB(projectId) {
   return new Promise((resolve) => {
     const store = db.transaction('photos', 'readwrite').objectStore('photos');
@@ -213,7 +154,6 @@ function deletePhotosByProjectDB(projectId) {
   });
 }
 
-/* 画面1：工事一覧 */
 function loadProjects() {
   try {
     const raw = localStorage.getItem('simple_kokuban_projects_v1');
@@ -229,7 +169,6 @@ function loadProjects() {
 }
 
 function saveProjects() { localStorage.setItem('simple_kokuban_projects_v1', JSON.stringify(projects)); }
-
 function changeSort(mode) { sortMode = mode; localStorage.setItem('simple_kokuban_sort_v1', mode); renderProjectList(); }
 
 function renderProjectList() {
@@ -237,7 +176,6 @@ function renderProjectList() {
   if (sortMode === 'updated') sorted.sort((a, b) => b.updatedAt - a.updatedAt);
   else if (sortMode === 'created') sorted.sort((a, b) => b.createdAt - a.createdAt);
   else if (sortMode === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-
   const container = document.getElementById('project-list');
   if (!sorted.length) {
     container.innerHTML = `<div class="empty-box">工事がまだ登録されていません。<br>右下の「＋ 新しい工事」ボタンから追加してください。</div>`;
@@ -246,9 +184,12 @@ function renderProjectList() {
   container.innerHTML = sorted.map(p => `
     <div class="project-card" onclick="openProject('${p.id}')">
       <div class="project-info">
-        <div class="project-updated">最終更新: ${formatDateTime(p.updatedAt)}</div>
+        <div class="project-updated">最終更新 ${formatDateTime(p.updatedAt)}</div>
         <div class="project-name">${escapeHtml(p.name)}</div>
-        <div class="project-sub">登録日時: ${formatDateTime(p.createdAt)} ／ 写真 ${p.photoCount || 0}枚</div>
+        <div class="project-sub">
+          <span>登録 ${formatDateTime(p.createdAt)}</span>
+          <span class="photo-pill">写真 ${p.photoCount || 0}枚</span>
+        </div>
       </div>
       <button class="project-del-btn" onclick="event.stopPropagation(); deleteProject('${p.id}')">削除</button>
     </div>
@@ -285,16 +226,8 @@ async function deleteProject(id) {
   toast('工事を削除しました');
 }
 
-/* 画面2：黒板編集 */
 function getActiveProject() { return projects.find(p => p.id === activeProjectId); }
-
-function touchProjectUpdated() {
-  const p = getActiveProject();
-  if (!p) return;
-  p.updatedAt = Date.now();
-  p.photoCount = currentPhotos.length;
-  saveProjects();
-}
+function touchProjectUpdated() { const p = getActiveProject(); if (!p) return; p.updatedAt = Date.now(); p.photoCount = currentPhotos.length; saveProjects(); }
 
 async function openProject(id) {
   activeProjectId = id;
@@ -360,8 +293,7 @@ function removeRow(idx) {
 }
 
 function addCustomRowFromInput() {
-  const input = document.getElementById('new-row-label');
-  const label = input.value.trim();
+  const input = document.getElementById('new-row-label'), label = input.value.trim();
   if (!label) { toast('追加する項目名を入力してください'); return; }
   quickAddRow(label); input.value = '';
 }
@@ -388,17 +320,12 @@ function applyCamBoardSize(widthPx) {
 function syncBlackboardPreview() {
   const p = getActiveProject(); if (!p) return;
   ensureProjectCustomRows(p);
-  const { tpl, colorKey, theme, bgAlpha } = getEffectiveStyle(p);
-  const bgColor = hexToRgba(theme.bg, bgAlpha);
-  const rows = p.board.customRows;
-
+  const { tpl, colorKey, theme, bgAlpha } = getEffectiveStyle(p), bgColor = hexToRgba(theme.bg, bgAlpha), rows = p.board.customRows;
   document.getElementById('current-tpl-label').textContent = `種類: ${tpl.name}（${rows.length}行）`;
   document.querySelectorAll('.color-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.color === colorKey));
-
   const prevBox = document.getElementById('preview-board-box');
   prevBox.style.background = bgColor; prevBox.style.border = `4px solid ${theme.border}`; prevBox.style.color = theme.textColor;
   document.getElementById('preview-board-table').innerHTML = rows.map(r => `<tr><td class="lbl" style="border:1px solid ${theme.line}; background:${theme.lblBg}; color:${theme.lblColor};">${escapeHtml(r.label || ' ')}</td><td class="val" style="border:1px solid ${theme.line}; color:${theme.textColor};">${escapeHtml(r.value || ' ')}</td></tr>`).join('');
-
   const camBoard = document.getElementById('cam-board');
   camBoard.style.background = bgColor; camBoard.style.border = `3px solid ${theme.border}`; camBoard.style.color = theme.textColor;
   applyCamBoardSize(p.board.width || 235);
@@ -409,8 +336,7 @@ function openTemplateSheet() {
   const p = getActiveProject(); if (!p) return;
   const currentId = p.board.templateId || 'green_std';
   document.getElementById('template-grid').innerHTML = BOARD_TEMPLATES.map(tpl => {
-    const isSelected = tpl.id === currentId;
-    const theme = COLOR_THEMES[tpl.defaultColor] || COLOR_THEMES.green;
+    const isSelected = tpl.id === currentId, theme = COLOR_THEMES[tpl.defaultColor] || COLOR_THEMES.green;
     return `
       <div class="tpl-card ${isSelected ? 'active' : ''}" onclick="selectTemplate('${tpl.id}')">
         <div class="tpl-mini-board" style="background:${hexToRgba(theme.bg, tpl.bgAlpha)}; border:2px solid ${theme.border}; color:${theme.textColor};">
@@ -442,7 +368,6 @@ function goToList() {
   renderProjectList();
 }
 
-/* 画面3：カメラ撮影 */
 async function goToCamera() {
   const p = getActiveProject();
   if (p && p.board.customRows) p.board.customRows.forEach(r => { recordLabelHistory(r.label); recordValueHistory(r.label, r.value); });
@@ -470,7 +395,6 @@ function backToBoardEdit() {
 
 function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
 
-/* 安全な高画質カメラ起動（フルHD優先 → HD → 標準の順でフォールバック） */
 async function startCamera() {
   stopCamera();
   const video = document.getElementById('video');
@@ -481,222 +405,104 @@ async function startCamera() {
     { facingMode: facingMode },
     true
   ];
-
   for (const videoConstraint of candidates) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
       video.srcObject = stream;
       await video.play().catch(() => {});
       return;
-    } catch (e) {
-      // 次の条件で再試行
-    }
+    } catch (e) {}
   }
   alert('カメラを起動できませんでした。他のアプリを閉じて、ブラウザのカメラ許可設定をご確認ください。');
 }
 
-function flipCamera() {
-  facingMode = facingMode === 'environment' ? 'user' : 'environment';
-  setZoom(1);
-  startCamera();
-}
+function flipCamera() { facingMode = facingMode === 'environment' ? 'user' : 'environment'; setZoom(1); startCamera(); }
 
-/* 四隅リサイズ ＋ 1本指移動 ＋ 2本指ピンチ（画面端ピタッと吸着・隙間0px） */
 (function setupMoveAndResize() {
-  const board = document.getElementById('cam-board');
-  const handles = document.querySelectorAll('.resize-handle');
-  const vp = document.getElementById('viewport');
-
-  let mode = null, corner = null;
-  let startX = 0, startY = 0;
-  let origLeft = 0, origTop = 0, origWidth = 235, origRight = 0, origBottom = 0;
-  let pinchStartDist = 0, pinchStartWidth = 235;
-
+  const board = document.getElementById('cam-board'), handles = document.querySelectorAll('.resize-handle'), vp = document.getElementById('viewport');
+  let mode = null, corner = null, startX = 0, startY = 0, origLeft = 0, origTop = 0, origWidth = 235, origRight = 0, origBottom = 0, pinchStartDist = 0, pinchStartWidth = 235;
   function getTouchDist(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
   function clampWidth(w) { const vw = vp.getBoundingClientRect().width || window.innerWidth; return Math.round(Math.max(130, Math.min(vw, w))); }
   function saveWidthToProject(w) { const p = getActiveProject(); if (p) { p.board.width = w; saveProjects(); } }
-
   function clampPositionToViewport(targetLeft, targetTop) {
-    const v = vp.getBoundingClientRect();
-    const b = board.getBoundingClientRect();
-    const curL = parseFloat(board.style.left) || 0;
-    const curT = parseFloat(board.style.top) || 0;
-    const offsetX = (b.left - v.left) - curL;
-    const offsetY = (b.top - v.top) - curT;
-
-    const minVisualX = 0;
-    const maxVisualX = Math.max(0, v.width - b.width);
-    const minVisualY = 0;
-    const maxVisualY = Math.max(0, v.height - b.height);
-
-    const visualX = Math.max(minVisualX, Math.min(maxVisualX, targetLeft + offsetX));
-    const visualY = Math.max(minVisualY, Math.min(maxVisualY, targetTop + offsetY));
-
-    board.style.left = (visualX - offsetX) + 'px';
-    board.style.top = (visualY - offsetY) + 'px';
+    const v = vp.getBoundingClientRect(), b = board.getBoundingClientRect(), curL = parseFloat(board.style.left) || 0, curT = parseFloat(board.style.top) || 0;
+    const offsetX = (b.left - v.left) - curL, offsetY = (b.top - v.top) - curT;
+    board.style.left = (Math.max(0, Math.min(Math.max(0, v.width - b.width), targetLeft + offsetX)) - offsetX) + 'px';
+    board.style.top = (Math.max(0, Math.min(Math.max(0, v.height - b.height), targetTop + offsetY)) - offsetY) + 'px';
   }
-
   function beginResize(c, cx, cy) {
     mode = 'resize'; corner = c; startX = cx; startY = cy;
     const b = board.getBoundingClientRect(), v = vp.getBoundingClientRect();
-    origLeft = parseFloat(board.style.left) || (b.left - v.left);
-    origTop = parseFloat(board.style.top) || (b.top - v.top);
-    origWidth = board.offsetWidth;
-    origRight = origLeft + board.offsetWidth;
-    origBottom = origTop + board.offsetHeight;
+    origLeft = parseFloat(board.style.left) || (b.left - v.left); origTop = parseFloat(board.style.top) || (b.top - v.top);
+    origWidth = board.offsetWidth; origRight = origLeft + board.offsetWidth; origBottom = origTop + board.offsetHeight;
   }
-
   function applyResize(cx) {
-    const dx = cx - startX;
-    let nextW = origWidth;
+    const dx = cx - startX; let nextW = origWidth;
     if (corner === 'se' || corner === 'ne') nextW = clampWidth(origWidth + dx);
     else if (corner === 'sw' || corner === 'nw') nextW = clampWidth(origWidth - dx);
-
     applyCamBoardSize(nextW);
     let newLeft = origLeft, newTop = origTop;
     if (corner === 'sw' || corner === 'nw') newLeft = origRight - nextW;
     if (corner === 'ne' || corner === 'nw') newTop = origBottom - board.offsetHeight;
     clampPositionToViewport(newLeft, newTop);
   }
-
   handles.forEach(h => {
     h.addEventListener('touchstart', (e) => { e.stopPropagation(); beginResize(h.dataset.corner, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
     h.addEventListener('mousedown', (e) => { e.stopPropagation(); beginResize(h.dataset.corner, e.clientX, e.clientY); });
   });
-
   board.addEventListener('touchstart', (e) => {
     if (e.target.classList.contains('resize-handle')) return;
-    if (e.touches.length === 2) {
-      mode = 'pinch'; pinchStartDist = getTouchDist(e.touches[0], e.touches[1]); pinchStartWidth = board.offsetWidth;
-    } else if (e.touches.length === 1 && mode !== 'resize') {
-      mode = 'drag';
-      origLeft = parseFloat(board.style.left) || 0;
-      origTop = parseFloat(board.style.top) || 0;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-    }
+    if (e.touches.length === 2) { mode = 'pinch'; pinchStartDist = getTouchDist(e.touches[0], e.touches[1]); pinchStartWidth = board.offsetWidth; }
+    else if (e.touches.length === 1 && mode !== 'resize') { mode = 'drag'; origLeft = parseFloat(board.style.left) || 0; origTop = parseFloat(board.style.top) || 0; startX = e.touches[0].clientX; startY = e.touches[0].clientY; }
   }, { passive: true });
-
   window.addEventListener('touchmove', (e) => {
     if (!mode) return;
     if (mode === 'pinch' && e.touches.length === 2) {
       const dist = getTouchDist(e.touches[0], e.touches[1]);
-      if (pinchStartDist > 0) {
-        applyCamBoardSize(clampWidth(pinchStartWidth * (dist / pinchStartDist)));
-        clampPositionToViewport(parseFloat(board.style.left) || 0, parseFloat(board.style.top) || 0);
-      }
-    } else if (mode === 'resize' && e.touches.length === 1) {
-      applyResize(e.touches[0].clientX);
-    } else if (mode === 'drag' && e.touches.length === 1) {
-      clampPositionToViewport(origLeft + (e.touches[0].clientX - startX), origTop + (e.touches[0].clientY - startY));
-    }
+      if (pinchStartDist > 0) { applyCamBoardSize(clampWidth(pinchStartWidth * (dist / pinchStartDist))); clampPositionToViewport(parseFloat(board.style.left) || 0, parseFloat(board.style.top) || 0); }
+    } else if (mode === 'resize' && e.touches.length === 1) applyResize(e.touches[0].clientX);
+    else if (mode === 'drag' && e.touches.length === 1) clampPositionToViewport(origLeft + (e.touches[0].clientX - startX), origTop + (e.touches[0].clientY - startY));
   }, { passive: true });
-
-  window.addEventListener('touchend', () => {
-    if (mode === 'pinch' || mode === 'resize') saveWidthToProject(Math.round(board.offsetWidth));
-    mode = null; corner = null;
-  });
-
+  window.addEventListener('touchend', () => { if (mode === 'pinch' || mode === 'resize') saveWidthToProject(Math.round(board.offsetWidth)); mode = null; corner = null; });
   board.addEventListener('mousedown', (e) => {
     if (e.target.classList.contains('resize-handle')) return;
-    mode = 'drag';
-    origLeft = parseFloat(board.style.left) || 0;
-    origTop = parseFloat(board.style.top) || 0;
-    startX = e.clientX;
-    startY = e.clientY;
+    mode = 'drag'; origLeft = parseFloat(board.style.left) || 0; origTop = parseFloat(board.style.top) || 0; startX = e.clientX; startY = e.clientY;
   });
-
   window.addEventListener('mousemove', (e) => {
     if (!mode) return;
     if (mode === 'resize') applyResize(e.clientX);
     else if (mode === 'drag') clampPositionToViewport(origLeft + (e.clientX - startX), origTop + (e.clientY - startY));
   });
-
-  window.addEventListener('mouseup', () => {
-    if (mode === 'resize') saveWidthToProject(Math.round(board.offsetWidth));
-    mode = null; corner = null;
-  });
-
+  window.addEventListener('mouseup', () => { if (mode === 'resize') saveWidthToProject(Math.round(board.offsetWidth)); mode = null; corner = null; });
   window.__clampCamBoard = () => clampPositionToViewport(parseFloat(board.style.left) || 0, parseFloat(board.style.top) || 0);
 })();
 
-/* 撮影 → 確認プレビュー（自由位置＋画面の縁につけたときだけ隙間0pxで吸着） */
 function takePhoto() {
-  const video = document.getElementById('video');
-  const p = getActiveProject();
+  const video = document.getElementById('video'), p = getActiveProject();
   if (!video.videoWidth || !p) return;
-
   const flash = document.getElementById('flash');
-  flash.style.opacity = '0.85';
-  setTimeout(() => flash.style.opacity = '0', 120);
-
-  const vw = video.videoWidth, vh = video.videoHeight;
-  const rotateToLandscape = (orientationLock === 'landscape' && vh > vw);
-
-  const baseCanvas = document.createElement('canvas');
-  baseCanvas.width = vw; baseCanvas.height = vh;
-  const bctx = baseCanvas.getContext('2d');
-
-  // ズーム倍率に合わせて映像の中央を切り抜いて描画
-  const cropW = vw / currentZoom;
-  const cropH = vh / currentZoom;
-  const sx = (vw - cropW) / 2;
-  const sy = (vh - cropH) / 2;
-  bctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, vw, vh);
-
+  flash.style.opacity = '0.85'; setTimeout(() => flash.style.opacity = '0', 120);
+  const vw = video.videoWidth, vh = video.videoHeight, rotateToLandscape = (orientationLock === 'landscape' && vh > vw);
+  const baseCanvas = document.createElement('canvas'); baseCanvas.width = vw; baseCanvas.height = vh;
+  const bctx = baseCanvas.getContext('2d'), cropW = vw / currentZoom, cropH = vh / currentZoom;
+  bctx.drawImage(video, (vw - cropW) / 2, (vh - cropH) / 2, cropW, cropH, 0, 0, vw, vh);
   let finalCanvas = baseCanvas;
   if (rotateToLandscape) {
-    // 画面上の黒板の「中心座標・サイズ」を縦画面基準の割合で取得
-    const vp = document.getElementById('viewport').getBoundingClientRect();
-    const boardEl = document.getElementById('cam-board');
-    const b = boardEl.getBoundingClientRect();
-
-    // 縦画面を反時計回りに90度回転して横画面にするため、座標も90度変換
-    const normCenterX_v = (b.left - vp.left + b.width / 2) / vp.width;
-    const normCenterY_v = (b.top - vp.top + b.height / 2) / vp.height;
-
-    finalCanvas = document.createElement('canvas');
-    finalCanvas.width = vh; finalCanvas.height = vw;
-    const fctx = finalCanvas.getContext('2d');
-    fctx.translate(vh / 2, vw / 2);
-    fctx.rotate(-Math.PI / 2);
-    fctx.drawImage(baseCanvas, -vw / 2, -vh / 2);
-
-    // 回転後の横画面（幅=vh, 高さ=vw）における黒板の自由位置・サイズを計算
-    fctx.setTransform(1, 0, 0, 1, 0, 0);
-    const cw = finalCanvas.width;
-    const ch = finalCanvas.height;
-    const bw = (boardEl.offsetWidth / vp.height) * cw;
-    const bh = (boardEl.offsetHeight / vp.width) * ch;
-    let cx = normCenterY_v * cw;
-    let cy = (1 - normCenterX_v) * ch;
-
-    // 画面の縁（上下左右）に近いときだけ隙間0pxでピタッと吸着させる
+    const vp = document.getElementById('viewport').getBoundingClientRect(), boardEl = document.getElementById('cam-board'), b = boardEl.getBoundingClientRect();
+    const normCenterX_v = (b.left - vp.left + b.width / 2) / vp.width, normCenterY_v = (b.top - vp.top + b.height / 2) / vp.height;
+    finalCanvas = document.createElement('canvas'); finalCanvas.width = vh; finalCanvas.height = vw;
+    const fctx = finalCanvas.getContext('2d'); fctx.translate(vh / 2, vw / 2); fctx.rotate(-Math.PI / 2); fctx.drawImage(baseCanvas, -vw / 2, -vh / 2); fctx.setTransform(1, 0, 0, 1, 0, 0);
+    const cw = finalCanvas.width, ch = finalCanvas.height, bw = (boardEl.offsetWidth / vp.height) * cw, bh = (boardEl.offsetHeight / vp.width) * ch;
+    let cx = normCenterY_v * cw, cy = (1 - normCenterX_v) * ch;
     const snap = Math.max(24, Math.min(cw, ch) * 0.035);
-    if (cx - bw / 2 < snap) cx = bw / 2;
-    if (cx + bw / 2 > cw - snap) cx = cw - bw / 2;
-    if (cy - bh / 2 < snap) cy = bh / 2;
-    if (cy + bh / 2 > ch - snap) cy = ch - bh / 2;
-
+    if (cx - bw / 2 < snap) cx = bw / 2; if (cx + bw / 2 > cw - snap) cx = cw - bw / 2;
+    if (cy - bh / 2 < snap) cy = bh / 2; if (cy + bh / 2 > ch - snap) cy = ch - bh / 2;
     drawBoardRect(fctx, cx - bw / 2, cy - bh / 2, bw, bh, p);
-  } else {
-    drawBoardOnCanvas(bctx, vw, vh, p);
-  }
-
-  const url = finalCanvas.toDataURL('image/jpeg', 0.95);
-  const rowsSnapshot = (p.board.customRows || []).map(r => ({ label: r.label, value: r.value }));
-
-  // 黒板の内容を自動でファイル名に組み込む
+  } else { drawBoardOnCanvas(bctx, vw, vh, p); }
+  const url = finalCanvas.toDataURL('image/jpeg', 0.95), rowsSnapshot = (p.board.customRows || []).map(r => ({ label: r.label, value: r.value }));
   const safePart = (s) => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 18);
-  const nameParts = [
-    safePart(p.name),
-    ...rowsSnapshot.filter(r => r.label !== '工事名' && r.label !== '業務名' && r.label !== '撮影日' && r.value).slice(0, 2).map(r => safePart(r.value)),
-    todayStr().replace(/\//g, ''),
-    currentPhotos.length + 1
-  ].filter(Boolean);
-  const filename = `${nameParts.join('_')}.jpg`;
-
-  pendingPhotoObj = { id: 'photo_' + Date.now(), projectId: p.id, url, filename, rows: rowsSnapshot, createdAt: Date.now() };
+  const nameParts = [safePart(p.name), ...rowsSnapshot.filter(r => r.label !== '工事名' && r.label !== '業務名' && r.label !== '撮影日' && r.value).slice(0, 2).map(r => safePart(r.value)), todayStr().replace(/\//g, ''), currentPhotos.length + 1].filter(Boolean);
+  pendingPhotoObj = { id: 'photo_' + Date.now(), projectId: p.id, url, filename: `${nameParts.join('_')}.jpg`, rows: rowsSnapshot, createdAt: Date.now() };
   document.getElementById('confirm-preview-img').src = url;
   document.getElementById('capture-confirm-overlay').style.display = 'flex';
   document.getElementById('cam-bottom-bar').style.display = 'none';
@@ -715,8 +521,7 @@ async function confirmSavePhoto() {
   await savePhotoDB(pendingPhotoObj);
   currentPhotos.unshift(pendingPhotoObj);
   pendingPhotoObj = null;
-  touchProjectUpdated();
-  updatePhotoCountUI();
+  touchProjectUpdated(); updatePhotoCountUI();
   document.getElementById('capture-confirm-overlay').style.display = 'none';
   document.getElementById('cam-bottom-bar').style.display = 'flex';
   document.getElementById('zoom-bar').style.display = 'flex';
@@ -724,25 +529,13 @@ async function confirmSavePhoto() {
 }
 
 function drawBoardRect(ctx, bx, by, bw, bh, p) {
-  const { theme, bgAlpha } = getEffectiveStyle(p);
-  const rows = p.board.customRows || [];
-
-  ctx.save();
-  ctx.fillStyle = hexToRgba(theme.bg, bgAlpha);
-  ctx.fillRect(bx, by, bw, bh);
-  const borderW = Math.max(4, bw * 0.014);
-  ctx.lineWidth = borderW;
-  ctx.strokeStyle = theme.border;
-  ctx.strokeRect(bx + borderW / 2, by + borderW / 2, bw - borderW, bh - borderW);
-
+  const { theme, bgAlpha } = getEffectiveStyle(p), rows = p.board.customRows || [];
+  ctx.save(); ctx.fillStyle = hexToRgba(theme.bg, bgAlpha); ctx.fillRect(bx, by, bw, bh);
+  const borderW = Math.max(4, bw * 0.014); ctx.lineWidth = borderW; ctx.strokeStyle = theme.border; ctx.strokeRect(bx + borderW / 2, by + borderW / 2, bw - borderW, bh - borderW);
   if (rows.length > 0) {
-    const rh = bh / rows.length;
-    const lw = bw * 0.28;
-    ctx.font = `bold ${Math.max(12, Math.floor(rh * 0.44))}px sans-serif`;
-    ctx.textBaseline = 'middle';
+    const rh = bh / rows.length, lw = bw * 0.28; ctx.font = `bold ${Math.max(12, Math.floor(rh * 0.44))}px sans-serif`; ctx.textBaseline = 'middle';
     rows.forEach((r, i) => {
-      const y = by + i * rh;
-      ctx.fillStyle = theme.lblBg; ctx.fillRect(bx + borderW / 2, y, lw - borderW / 2, rh);
+      const y = by + i * rh; ctx.fillStyle = theme.lblBg; ctx.fillRect(bx + borderW / 2, y, lw - borderW / 2, rh);
       ctx.strokeStyle = theme.line; ctx.lineWidth = 1.5; ctx.strokeRect(bx, y, bw, rh);
       ctx.beginPath(); ctx.moveTo(bx + lw, y); ctx.lineTo(bx + lw, y + rh); ctx.stroke();
       ctx.fillStyle = theme.lblColor; ctx.fillText(r.label || '', bx + 8, y + rh / 2, lw - 12);
@@ -753,22 +546,12 @@ function drawBoardRect(ctx, bx, by, bw, bh, p) {
 }
 
 function drawBoardOnCanvas(ctx, cw, ch, p) {
-  const vp = document.getElementById('viewport').getBoundingClientRect();
-  const boardEl = document.getElementById('cam-board');
-  const b = boardEl.getBoundingClientRect();
-
-  const bw = (boardEl.offsetWidth / vp.width) * cw;
-  const bh = (boardEl.offsetHeight / vp.height) * ch;
-  let cx = ((b.left - vp.left + b.width / 2) / vp.width) * cw;
-  let cy = ((b.top - vp.top + b.height / 2) / vp.height) * ch;
-
-  // 画面の縁に近いときだけ隙間0pxでピタッと吸着
+  const vp = document.getElementById('viewport').getBoundingClientRect(), boardEl = document.getElementById('cam-board'), b = boardEl.getBoundingClientRect();
+  const bw = (boardEl.offsetWidth / vp.width) * cw, bh = (boardEl.offsetHeight / vp.height) * ch;
+  let cx = ((b.left - vp.left + b.width / 2) / vp.width) * cw, cy = ((b.top - vp.top + b.height / 2) / vp.height) * ch;
   const snap = Math.max(24, Math.min(cw, ch) * 0.035);
-  if (cx - bw / 2 < snap) cx = bw / 2;
-  if (cx + bw / 2 > cw - snap) cx = cw - bw / 2;
-  if (cy - bh / 2 < snap) cy = bh / 2;
-  if (cy + bh / 2 > ch - snap) cy = ch - bh / 2;
-
+  if (cx - bw / 2 < snap) cx = bw / 2; if (cx + bw / 2 > cw - snap) cx = cw - bw / 2;
+  if (cy - bh / 2 < snap) cy = bh / 2; if (cy + bh / 2 > ch - snap) cy = ch - bh / 2;
   drawBoardRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, p);
 }
 
@@ -787,7 +570,7 @@ function openGallerySheet() {
         <img src="${p.url}" onclick="openPhotoViewer(${i})" alt="写真${i + 1}">
         <div class="g-actions">
           <button onclick="smartSaveOne(${i})">📥 送る/保存</button>
-          <button style="color:#f87171;" onclick="delOne(${i})">削除</button>
+          <button style="color:#fca5a5;" onclick="delOne(${i})">削除</button>
         </div>
       </div>
     `).join('')
@@ -795,91 +578,42 @@ function openGallerySheet() {
   document.getElementById('gallery-sheet').style.display = 'flex';
 }
 
-/* 自動判定：共有シート（OneDriveなど）対応端末なら共有を開く、非対応ならダウンロード保存 */
 async function smartSaveOne(idx) {
-  if (isIOSDevice() || canUseShareSheet()) {
-    await sharePhoto(idx);
-  } else {
-    saveOne(idx);
-    toast('ダウンロードフォルダへ保存しました');
-  }
+  if (isIOSDevice() || canUseShareSheet()) await sharePhoto(idx);
+  else { saveOne(idx); toast('ダウンロードフォルダへ保存しました'); }
 }
 
 async function smartSaveAll() {
-  if (!currentPhotos.length) {
-    toast('保存する写真がまだありません');
-    return;
-  }
-  if (isIOSDevice() || canUseShareSheet()) {
-    await shareAllPhotos();
-  } else {
-    downloadAllPhotos();
-  }
+  if (!currentPhotos.length) { toast('保存する写真がまだありません'); return; }
+  if (isIOSDevice() || canUseShareSheet()) await shareAllPhotos();
+  else downloadAllPhotos();
 }
 
-/* 1枚ずつ共有（OneDriveや写真アプリへの保存用） */
 async function sharePhoto(idx) {
-  const p = currentPhotos[idx];
-  if (!p) return;
+  const p = currentPhotos[idx]; if (!p) return;
   try {
-    const res = await fetch(p.url);
-    const blob = await res.blob();
-    const file = new File([blob], p.filename, { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: p.filename });
-    } else {
-      saveOne(idx);
-      toast('共有非対応のためダウンロードしました');
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') toast('共有をキャンセルしました');
-  }
+    const res = await fetch(p.url), blob = await res.blob(), file = new File([blob], p.filename, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: p.filename });
+    else { saveOne(idx); toast('共有非対応のためダウンロードしました'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('共有をキャンセルしました'); }
 }
 
-/* この工事の写真をまとめて一斉共有（OneDriveや写真アプリへの一括保存用） */
 async function shareAllPhotos() {
-  if (!currentPhotos.length) {
-    toast('共有する写真がまだありません');
-    return;
-  }
+  if (!currentPhotos.length) { toast('共有する写真がまだありません'); return; }
   toast(`${currentPhotos.length}枚を準備中...`);
   try {
     const files = [];
     for (let i = 0; i < currentPhotos.length; i++) {
-      const p = currentPhotos[i];
-      const res = await fetch(p.url);
-      const blob = await res.blob();
+      const p = currentPhotos[i], res = await fetch(p.url), blob = await res.blob();
       files.push(new File([blob], p.filename, { type: 'image/jpeg' }));
     }
-
-    if (navigator.canShare && navigator.canShare({ files })) {
-      await navigator.share({
-        files,
-        title: `${currentPhotos.length}枚の現場写真`
-      });
-    } else {
-      downloadAllPhotos();
-      toast('一括共有に非対応のため、順次ダウンロードします');
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') {
-      toast('共有をキャンセルしました');
-    }
-  }
+    if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files, title: `${currentPhotos.length}枚の現場写真` });
+    else { downloadAllPhotos(); toast('一括共有に非対応のため、順次ダウンロードします'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('共有をキャンセルしました'); }
 }
 
-function openPhotoViewer(idx) {
-  const p = currentPhotos[idx];
-  if (!p) return;
-  document.getElementById('viewer-img').src = p.url;
-  document.getElementById('photo-viewer').style.display = 'flex';
-}
-
-function closePhotoViewer() {
-  document.getElementById('photo-viewer').style.display = 'none';
-  document.getElementById('viewer-img').src = '';
-}
-
+function openPhotoViewer(idx) { const p = currentPhotos[idx]; if (!p) return; document.getElementById('viewer-img').src = p.url; document.getElementById('photo-viewer').style.display = 'flex'; }
+function closePhotoViewer() { document.getElementById('photo-viewer').style.display = 'none'; document.getElementById('viewer-img').src = ''; }
 function closeSheet(id) { document.getElementById(id).style.display = 'none'; }
 function saveOne(idx) { const p = currentPhotos[idx], a = document.createElement('a'); a.href = p.url; a.download = p.filename; a.click(); }
 function downloadAllPhotos() { if (!currentPhotos.length) return; currentPhotos.forEach((p, i) => setTimeout(() => saveOne(i), i * 350)); toast(`${currentPhotos.length}枚を順次保存します`); }
